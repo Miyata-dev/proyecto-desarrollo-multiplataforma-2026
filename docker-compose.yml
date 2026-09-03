@@ -5,9 +5,9 @@ services:
     build:
       context: health-api
     ports:
-      - "3000:3000"
+      - "3500:3500"
     environment:
       - NODE_ENV=production
-      - PORT=3000
+      - PORT=3500
     # Restarts the container automatically if it crashes
     restart: always
