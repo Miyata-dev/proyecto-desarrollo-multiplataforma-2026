@@ -1,0 +1,13 @@
+services:
+  health_app:
+    container_name: fastify_backend
+    # Tells Compose to look for the Dockerfile in the current directory
+    build:
+      context: health-api
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    # Restarts the container automatically if it crashes
+    restart: always
