@@ -1,11 +1,12 @@
 import Fastify from 'fastify'
-import { PORT, HOST } from './constants/env_vars'
+import { PORT, HOST } from './constants/variables/env_vars'
+import { ROUTES } from './constants/routes/routes'
 
 const fastify = Fastify({
   logger: true
 })
 
-fastify.get('/', async (request, reply) => {
+fastify.get(ROUTES.HOME.path, async (request, reply) => {
   return { message: 'Health API funcionando!' }
 })
 
