@@ -1,0 +1,9 @@
+npx prisma generate                          # regenera el cliente tras editar el schema
+npx prisma migrate dev --name <descripcion>  # crea y aplica migración en dev
+npx prisma migrate deploy                    # aplica migraciones pendientes (sin crear)
+npx prisma migrate reset                     # borra BD y reaplica todo (¡solo dev!)
+npx prisma migrate status                    # ver qué migraciones están aplicadas
+npx prisma studio                            # GUI web para inspeccionar la BD
+npx prisma db seed                           # corre el seed (si lo configuraste)
+npx prisma format                            # formatea schema.prisma
+npx prisma validate                          # valida el schema sin tocar la BD

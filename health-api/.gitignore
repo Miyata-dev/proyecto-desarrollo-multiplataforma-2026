@@ -1,2 +1,9 @@
 node_modules
+dist
+src/generated
 .env
+.env.*
+*.log
+coverage
+.vscode
+.idea
