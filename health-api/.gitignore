@@ -7,3 +7,4 @@ src/generated
 coverage
 .vscode
 .idea
+migrations
