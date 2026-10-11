@@ -1,0 +1,29 @@
+docker ps                                    # contenedores corriendo
+docker ps -a                                 # todos, incluidos detenidos
+docker logs fastify_backend                  # logs de tu API
+docker logs -f fastify_backend               # logs en vivo
+docker logs --tail 50 fastify_backend        # últimas 50 líneas
+docker exec -it fastify_backend sh           # shell dentro del contenedor
+docker exec -it nutritrack-pg psql -U nutritrack -d nutritrack   # psql dentro de Postgres
+docker exec -it nutritrack-pg psql -U nutritrack -d nutritrack -c "\dt"   # listar tablas
+docker inspect fastify_backend               # detalles del contenedor (IP, mounts, etc.)
+docker stats                                 # uso de CPU/mem en vivo
+
+docker compose up                            # arranca en foreground
+docker compose up -d                         # arranca en background
+docker compose up --build                    # rebuild + arrancar
+docker compose down                          # para y elimina contenedores + redes
+docker compose down -v                       # + volúmenes (¡borra datos!)
+docker compose build --no-cache health_app   # rebuild forzado sin caché
+docker compose logs -f health_app            # logs en vivo de un servicio
+docker compose restart health_app            # reinicia sin reconstruir
+docker compose exec health_app sh            # shell dentro del contenedor del servicio
+
+-- pruebas
+curl http://localhost:3000/api/v1/health                        # GET simple
+curl -i http://localhost:3000/api/v1/health                     # incluye headers
+curl -X POST http://localhost:3000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"a@a.com","password":"12345678"}'                # POST con JSON
+curl -H "Authorization: Bearer <token>" \
+  http://localhost:3000/api/v1/usuarios/:id                     # con JWT

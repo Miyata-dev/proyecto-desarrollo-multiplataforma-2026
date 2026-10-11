@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Nutricionista {
+  id           String    @id @default(uuid())
+  email        String    @unique // Añadido para autenticación JWT
+  passwordHash String    // Añadido para autenticación JWT
+  especialidad String
+  usuarios     Usuario[] // Relación 1 a N: Un nutricionista supervisa a muchos usuarios
+}
+model Usuario {
+  id              String           @id @default(uuid())
+  nombre          String
+  email           String           @unique
+  passwordHash    String
+  nutricionistaId String?          // Opcional, un usuario puede no tener nutricionista asignado
+  nutricionista   Nutricionista?   @relation(fields: [nutricionistaId], references: [id])
+  registros       RegistroDiario[] // Relación 1 a N: Un usuario tiene muchos registros diarios
+}
+
+model Alimento {
+  codigoBarras String            @id // El código EAN/UPC es la PK natural
+  nombre       String
+  calorias     Float
+  proteinas    Float
+  carbohidratos Float
+  grasas       Float
+  detalles     DetalleRegistro[] // Relación M:N a través de DetalleRegistro
+}
+
+model RegistroDiario {
+  id            String            @id @default(uuid())
+  fecha         DateTime          @db.Date // Solo fecha (YYYY-MM-DD)
+  totalCalorias Float             @default(0.0)
+  sincronizado  Boolean           @default(false)
+  
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt 
+
+  usuarioId     String
+  usuario       Usuario           @relation(fields: [usuarioId], references: [id])
+  detalles      DetalleRegistro[] // Relación M:N a través de DetalleRegistro
+}
+
+model DetalleRegistro {
+  id                String         @id @default(uuid())
+  cantidad          Float          @default(1.0) // Cantidad consumida
+  
+  registroDiarioId  String
+  registroDiario    RegistroDiario @relation(fields: [registroDiarioId], references: [id], onDelete: Cascade)
+  
+  alimentoId        String
+  alimento          Alimento       @relation(fields: [alimentoId], references: [codigoBarras])
+}
