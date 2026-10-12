@@ -5,6 +5,13 @@ import { helmetPlugin } from './plugins/helmet'
 import { corsPlugin } from './plugins/cors'
 import { jwtPlugin } from './plugins/auth'
 import { healthRoutes } from './modules/health/health.routes'
+import { authRoutes } from './modules/auth/auth.routes'
+import {
+  serializerCompiler,
+  validatorCompiler,
+  ZodTypeProvider,
+} from 'fastify-type-provider-zod'
+
 
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({
@@ -12,7 +19,11 @@ export async function buildApp(): Promise<FastifyInstance> {
       process.env.NODE_ENV === 'development'
         ? { transport: { target: 'pino-pretty' } }
         : true,
-  })
+  }).withTypeProvider<ZodTypeProvider>()
+
+  // agregar esto para que no muera.
+  app.setValidatorCompiler(validatorCompiler)
+  app.setSerializerCompiler(serializerCompiler)
 
   // Plugins de infraestructura | el orden importa:
   // env primero (los demás dependen de app.config)
@@ -24,6 +35,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   // Rutas, van todos los módulos de la API, el orden no importa
   await app.register(healthRoutes, { prefix: '/api/v1' })
+  await app.register(authRoutes, { prefix: '/api/v1' })
 
   return app
 }

@@ -1,4 +1,22 @@
 services:
+  postgres:
+    container_name: nutritrack_postgres
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nutritrack
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: nutritrack
+    ports:
+      - "5433:5432" #host 5433 → contenedor 5432 
+    volumes:
+      - nutritrack_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nutritrack -d nutritrack"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   health_app:
     container_name: fastify_backend
     build:
@@ -10,6 +28,12 @@ services:
       NODE_ENV: production
       PORT: 3000
       HOST: 0.0.0.0
-      DATABASE_URL: postgresql://nutritrack:password@host.docker.internal:5432/nutritrack
+      DATABASE_URL: postgresql://nutritrack:password@postgres:5432/nutritrack
       JWT_SECRET: algo-largo-y-aleatorio-para-dev
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: always
+
+volumes:
+  nutritrack_pgdata:
