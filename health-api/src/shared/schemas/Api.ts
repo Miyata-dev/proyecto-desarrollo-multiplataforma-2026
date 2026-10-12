@@ -46,4 +46,5 @@ export const syncResponseSchema = z.object({
 export const idParamSchema = z.object({ id: uuidSchema })
 
 export type LoginRequest = z.infer<typeof loginRequestSchema>
+export type LoginResponse = z.infer<typeof loginResponseSchema>
 export type SyncRequest = z.infer<typeof syncRequestSchema>

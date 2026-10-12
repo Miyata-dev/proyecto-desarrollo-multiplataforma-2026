@@ -7,3 +7,19 @@ npx prisma studio                            # GUI web para inspeccionar la BD
 npx prisma db seed                           # corre el seed (si lo configuraste)
 npx prisma format                            # formatea schema.prisma
 npx prisma validate                          # valida el schema sin tocar la BD
+
+-- login ok paciente
+curl -X POST http://localhost:3000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"ana@nutritrack.com","password":"PasswordSeguro123!"}'
+
+
+-- login nutritrack
+curl -X POST http://localhost:3000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"nutri@nutritrack.com","password":"PasswordSeguro123!"}'
+
+-- incorrect password
+curl -X POST http://localhost:3000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"ana@nutritrack.com","password":"wrong"}'  
