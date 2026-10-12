@@ -1,8 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import bcrypt from 'bcrypt'
 import type { LoginRequest, LoginResponse } from '../../shared/schemas/Api'
-
-type Role = 'usuario' | 'nutricionista'
+import { ROLES, type Role } from '../../shared/types/role'
 
 export class AuthService {
   constructor(private readonly app: FastifyInstance) {}
@@ -12,12 +11,12 @@ export class AuthService {
 
     const usuario = await this.app.prisma.usuario.findUnique({ where: { email } })
     if (usuario && (await bcrypt.compare(password, usuario.passwordHash))) {
-      return this.sign(usuario.id, usuario.email, 'usuario')
+      return this.sign(usuario.id, usuario.email, ROLES.usuario)
     }
 
     const nutricionista = await this.app.prisma.nutricionista.findUnique({ where: { email } })
     if (nutricionista && (await bcrypt.compare(password, nutricionista.passwordHash))) {
-      return this.sign(nutricionista.id, nutricionista.email, 'nutricionista')
+      return this.sign(nutricionista.id, nutricionista.email, ROLES.nutricionista)
     }
 
     return null

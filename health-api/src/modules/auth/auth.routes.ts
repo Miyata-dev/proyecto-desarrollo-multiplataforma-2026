@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 import { loginRequestSchema, loginResponseSchema } from '../../shared/schemas/Api'
 import { AuthService } from './auth.service'
+import { ROUTES } from '../../shared/constants/routes/routes'
 
 const errorSchema = z.object({
   message: z.string(),
@@ -14,7 +15,7 @@ export async function authRoutes(app: FastifyInstance) {
   const service = new AuthService(app)
 
   server.post(
-    '/auth/login',
+    ROUTES.LOGIN.path,
     {
       schema: {
         tags: ['Auth'],
