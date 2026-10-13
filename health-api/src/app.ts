@@ -6,6 +6,7 @@ import { corsPlugin } from './plugins/cors'
 import { jwtPlugin } from './plugins/auth'
 import { healthRoutes } from './modules/health/health.routes'
 import { authRoutes } from './modules/auth/auth.routes'
+import { alimentoRoutes } from './modules/alimentos/alimento.routes'
 import {
   serializerCompiler,
   validatorCompiler,
@@ -36,6 +37,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   // Rutas, van todos los módulos de la API, el orden no importa
   await app.register(healthRoutes, { prefix: '/api/v1' })
   await app.register(authRoutes, { prefix: '/api/v1' })
+  await app.register(alimentoRoutes, { prefix: '/api/v1' })
 
   return app
 }
