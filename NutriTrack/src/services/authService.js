@@ -1,4 +1,4 @@
-const API_URL = 'http://localhost:3000/api/v1';
+import { API_URL } from '../config.js'
 const USE_MOCK = false;
 
 // Simulación de la base de datos 
