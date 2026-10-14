@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { dateOnlySchema, nonNegativeNumber, positiveNumber, uuidSchema } from './helpers'
+import { roleSchema } from '../types/role'
 
 export const loginRequestSchema = z.object({
   email: z.email().max(255),
@@ -9,6 +10,18 @@ export const loginRequestSchema = z.object({
 export const loginResponseSchema = z.object({
   token: z.string(),
   expiresIn: z.number().int().positive(),
+  user: z.object({
+    id: z.uuid(),
+    email: z.email(),
+    nombre: z.string(),
+    role: roleSchema,
+  }),
+})
+
+export const registerRequestSchema = z.object({
+  nombre: z.string().min(1).max(255),
+  email: z.email().max(255),
+  password: z.string().min(8).max(128),
 })
 
 export const syncDetalleSchema = z.object({
@@ -48,3 +61,4 @@ export const idParamSchema = z.object({ id: uuidSchema })
 export type LoginRequest = z.infer<typeof loginRequestSchema>
 export type LoginResponse = z.infer<typeof loginResponseSchema>
 export type SyncRequest = z.infer<typeof syncRequestSchema>
+export type RegisterRequest = z.infer<typeof registerRequestSchema>

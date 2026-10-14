@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import bcrypt from 'bcrypt'
-import type { LoginRequest, LoginResponse } from '../../shared/schemas/Api'
+import type { LoginRequest, LoginResponse, RegisterRequest } from '../../shared/schemas/Api'
 import { ROLES, type Role } from '../../shared/types/role'
 
 export class AuthService {
@@ -11,23 +11,55 @@ export class AuthService {
 
     const usuario = await this.app.prisma.usuario.findUnique({ where: { email } })
     if (usuario && (await bcrypt.compare(password, usuario.passwordHash))) {
-      return this.sign(usuario.id, usuario.email, ROLES.usuario)
+      return this.sign(usuario.id, usuario.email, ROLES.usuario, usuario.nombre)
     }
 
     const nutricionista = await this.app.prisma.nutricionista.findUnique({ where: { email } })
     if (nutricionista && (await bcrypt.compare(password, nutricionista.passwordHash))) {
-      return this.sign(nutricionista.id, nutricionista.email, ROLES.nutricionista)
+      return this.sign(
+        nutricionista.id,
+        nutricionista.email,
+        ROLES.nutricionista,
+        nutricionista.email,   // ← nombre = email
+      )
     }
 
     return null
   }
 
-  private sign(sub: string, email: string, role: Role): LoginResponse {
+  async register(input: RegisterRequest): Promise<LoginResponse | null> {
+    const { nombre, email, password } = input
+
+    const [usuarioExistente, nutriExistente] = await Promise.all([
+      this.app.prisma.usuario.findUnique({ where: { email } }),
+      this.app.prisma.nutricionista.findUnique({ where: { email } }),
+    ])
+
+    if (usuarioExistente || nutriExistente) {
+      return null
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10)
+
+    const usuario = await this.app.prisma.usuario.create({
+      data: { nombre, email, passwordHash },
+    })
+
+    return this.sign(usuario.id, usuario.email, ROLES.usuario, usuario.nombre)
+  }
+
+  private sign(
+    sub: string,
+    email: string,
+    role: Role,
+    nombre: string,
+  ): LoginResponse {
     const expiresIn = 3600
-    const token = this.app.jwt.sign(
-      { sub, email, role },
-      { expiresIn },
-    )
-    return { token, expiresIn }
+    const token = this.app.jwt.sign({ sub, email, role }, { expiresIn })
+    return {
+      token,
+      expiresIn,
+      user: { id: sub, email, nombre, role },
+    }
   }
 }
