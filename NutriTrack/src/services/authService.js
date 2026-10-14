@@ -1,5 +1,5 @@
-const API_URL = 'http://localhost:3000/api/v1';
-const USE_MOCK = true;
+import { API_URL } from '../config.js'
+const USE_MOCK = false;
 
 // Simulación de la base de datos 
 let usuariosRegistrados = [
@@ -51,16 +51,27 @@ export const authService = {
       };
     }
 
-    // Llamada real cuando esté el backend de Node.js / PostgreSQL
     const response = await fetch(`${API_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        password,
+      }),
+    })
 
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.message || 'Error al iniciar sesión');
-    return data;
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.message || 'Error al iniciar sesión')
+
+    return {
+      token: data.token,
+      user: {
+        id: data.user.id,
+        email: data.user.email,
+        nombre: data.user.nombre,
+        rol: data.user.role,   // ← mapeo role → rol
+      },
+    }
   },
 
   register: async (nombre, email, password) => {
@@ -98,11 +109,24 @@ export const authService = {
     const response = await fetch(`${API_URL}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nombre, email, password }),
-    });
+      body: JSON.stringify({
+        nombre: nombre.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+      }),
+    })
 
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.message || 'Error al registrarse');
-    return data;
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.message || 'Error al registrarse')
+
+    return {
+      token: data.token,
+      user: {
+        id: data.user.id,
+        email: data.user.email,
+        nombre: data.user.nombre,
+        rol: data.user.role,
+      },
+    }
   },
 };

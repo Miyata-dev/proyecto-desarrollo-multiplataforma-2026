@@ -2,6 +2,7 @@ export const ROUTES = Object.freeze({
   HOME: { path: "/" },
   HEALTH: { path: "/health" },
   LOGIN: { path: "/auth/login" },
+  REGISTER: { path: "/auth/register" },
   ALIMENTOS: { path: "/alimentos" },
   ALIMENTO_BY_CODIGO_BARRAS: { path: "/alimentos/:codigoBarras" },
 })
