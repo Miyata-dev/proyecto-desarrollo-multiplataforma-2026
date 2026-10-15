@@ -39,8 +39,8 @@ export default function LoginScreen({ onLoginSuccess }) {
       return;
     }
 
-    if (password.length < 6) {
-      Alert.alert('Contraseña débil', 'La contraseña debe tener al menos 6 caracteres.');
+    if (password.length < 8) {
+      Alert.alert('Contraseña débil', 'La contraseña debe tener al menos 8 caracteres.');
       return;
     }
 
@@ -111,7 +111,7 @@ export default function LoginScreen({ onLoginSuccess }) {
           <Text style={styles.label}>Contraseña</Text>
           <TextInput
             style={styles.input}
-            placeholder="Mínimo 6 caracteres"
+            placeholder="Mínimo 8 caracteres"
             secureTextEntry
             value={password}
             onChangeText={setPassword}
