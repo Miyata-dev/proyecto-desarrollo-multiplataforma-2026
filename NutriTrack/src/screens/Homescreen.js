@@ -1,7 +1,9 @@
 import React from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
+import { generarReportePDF } from '../utils/reportePDF';
 
-export default function HomeScreen({ user, stats, onAbrirEscaner, onLogout }) {
+// Recibimos la nueva función onAbrirPanel
+export default function HomeScreen({ user, stats, onAbrirEscaner, onAbrirPanel, onLogout }) {
   const metaCalorias = 2000;
   const caloriasConsumidas = stats.calorias;
   const caloriasRestantes = Math.max(0, metaCalorias - caloriasConsumidas);
@@ -19,7 +21,6 @@ export default function HomeScreen({ user, stats, onAbrirEscaner, onLogout }) {
         </TouchableOpacity>
       </View>
 
-      {/* Tarjeta principal de Calorías */}
       <View style={styles.cardMain}>
         <Text style={styles.cardTitle}>Calorías Restantes</Text>
         <Text style={styles.caloriesNumber}>{caloriasRestantes} kcal</Text>
@@ -32,7 +33,6 @@ export default function HomeScreen({ user, stats, onAbrirEscaner, onLogout }) {
         </View>
       </View>
 
-      {/* Distribución de Macronutrientes */}
       <Text style={styles.sectionTitle}>Macronutrientes acumulados</Text>
       <View style={styles.macrosRow}>
         <View style={[styles.macroCard, { borderLeftColor: '#4CAF50' }]}>
@@ -49,7 +49,6 @@ export default function HomeScreen({ user, stats, onAbrirEscaner, onLogout }) {
         </View>
       </View>
 
-      {/* Historial rápido de registros agregados */}
       {stats.historial.length > 0 && (
         <View style={styles.historyContainer}>
           <Text style={styles.sectionTitle}>Alimentos registrados hoy ({stats.historial.length})</Text>
@@ -62,167 +61,50 @@ export default function HomeScreen({ user, stats, onAbrirEscaner, onLogout }) {
         </View>
       )}
 
-      {/* Botón para abrir el escáner */}
       <TouchableOpacity style={styles.actionButton} onPress={onAbrirEscaner}>
-        <Text style={styles.actionButtonText}> Escanear o Buscar Alimento</Text>
+        <Text style={styles.actionButtonText}>+ Escanear o Buscar Alimento</Text>
       </TouchableOpacity>
+
+      <TouchableOpacity style={styles.pdfButton} onPress={() => generarReportePDF(user, stats)}>
+        <Text style={styles.pdfButtonText}>📄 Exportar Reporte (PDF)</Text>
+      </TouchableOpacity>
+
+      {/* NUEVO BOTÓN: Portal Clínico */}
+      <TouchableOpacity style={styles.clinicButton} onPress={onAbrirPanel}>
+        <Text style={styles.clinicButtonText}> Ver Portal Nutricionista (HU-07)</Text>
+      </TouchableOpacity>
+      
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    padding: 20,
-    backgroundColor: '#F8F9FA',
-    flexGrow: 1,
-    alignItems: 'center',
-  },
-  header: {
-    width: '100%',
-    maxWidth: 500,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-    marginTop: 10,
-  },
-  greeting: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#212529',
-  },
-  date: {
-    fontSize: 14,
-    color: '#6C757D',
-  },
-  logoutBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    backgroundColor: '#E9ECEF',
-    borderRadius: 8,
-  },
-  logoutText: {
-    color: '#495057',
-    fontWeight: '600',
-  },
-  cardMain: {
-    width: '100%',
-    maxWidth: 500,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 20,
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-  },
-  cardTitle: {
-    fontSize: 15,
-    color: '#6C757D',
-    fontWeight: '600',
-  },
-  caloriesNumber: {
-    fontSize: 36,
-    fontWeight: 'bold',
-    color: '#2E7D32',
-    marginVertical: 8,
-  },
-  progressBarBg: {
-    height: 10,
-    backgroundColor: '#E0E0E0',
-    borderRadius: 5,
-    overflow: 'hidden',
-    marginVertical: 10,
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: '#2E7D32',
-  },
-  rowBetween: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  cardSub: {
-    fontSize: 13,
-    color: '#6C757D',
-  },
-  sectionTitle: {
-    width: '100%',
-    maxWidth: 500,
-    fontSize: 17,
-    fontWeight: 'bold',
-    color: '#212529',
-    marginBottom: 10,
-  },
-  macrosRow: {
-    width: '100%',
-    maxWidth: 500,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 20,
-    gap: 8,
-  },
-  macroCard: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    padding: 12,
-    borderRadius: 10,
-    borderLeftWidth: 4,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    alignItems: 'center',
-  },
-  macroValue: {
-    fontSize: 17,
-    fontWeight: 'bold',
-    color: '#212529',
-  },
-  macroLabel: {
-    fontSize: 12,
-    color: '#6C757D',
-    marginTop: 4,
-  },
-  historyContainer: {
-    width: '100%',
-    maxWidth: 500,
-    marginBottom: 16,
-  },
-  historyItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    backgroundColor: '#FFFFFF',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 6,
-    borderWidth: 1,
-    borderColor: '#E9ECEF',
-  },
-  historyName: {
-    fontSize: 14,
-    color: '#212529',
-  },
-  historyCalories: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#2E7D32',
-  },
-  actionButton: {
-    width: '100%',
-    maxWidth: 500,
-    backgroundColor: '#2E7D32',
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    elevation: 2,
-    marginTop: 6,
-    marginBottom: 30,
-  },
-  actionButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
+  container: { padding: 20, backgroundColor: '#F8F9FA', flexGrow: 1, alignItems: 'center' },
+  header: { width: '100%', maxWidth: 500, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, marginTop: 10 },
+  greeting: { fontSize: 24, fontWeight: 'bold', color: '#212529' },
+  date: { fontSize: 14, color: '#6C757D' },
+  logoutBtn: { paddingVertical: 6, paddingHorizontal: 12, backgroundColor: '#E9ECEF', borderRadius: 8 },
+  logoutText: { color: '#495057', fontWeight: '600' },
+  cardMain: { width: '100%', maxWidth: 500, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 20, marginBottom: 20, elevation: 3, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 8 },
+  cardTitle: { fontSize: 15, color: '#6C757D', fontWeight: '600' },
+  caloriesNumber: { fontSize: 36, fontWeight: 'bold', color: '#2E7D32', marginVertical: 8 },
+  progressBarBg: { height: 10, backgroundColor: '#E0E0E0', borderRadius: 5, overflow: 'hidden', marginVertical: 10 },
+  progressBarFill: { height: '100%', backgroundColor: '#2E7D32' },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between' },
+  cardSub: { fontSize: 13, color: '#6C757D' },
+  sectionTitle: { width: '100%', maxWidth: 500, fontSize: 17, fontWeight: 'bold', color: '#212529', marginBottom: 10 },
+  macrosRow: { width: '100%', maxWidth: 500, flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20, gap: 8 },
+  macroCard: { flex: 1, backgroundColor: '#FFFFFF', padding: 12, borderRadius: 10, borderLeftWidth: 4, elevation: 2, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 4, alignItems: 'center' },
+  macroValue: { fontSize: 17, fontWeight: 'bold', color: '#212529' },
+  macroLabel: { fontSize: 12, color: '#6C757D', marginTop: 4 },
+  historyContainer: { width: '100%', maxWidth: 500, marginBottom: 16 },
+  historyItem: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#FFFFFF', padding: 12, borderRadius: 8, marginBottom: 6, borderWidth: 1, borderColor: '#E9ECEF' },
+  historyName: { fontSize: 14, color: '#212529' },
+  historyCalories: { fontSize: 14, fontWeight: 'bold', color: '#2E7D32' },
+  actionButton: { width: '100%', maxWidth: 500, backgroundColor: '#2E7D32', padding: 16, borderRadius: 12, alignItems: 'center', elevation: 2, marginTop: 6, marginBottom: 10 },
+  actionButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
+  pdfButton: { width: '100%', maxWidth: 500, backgroundColor: '#495057', padding: 16, borderRadius: 12, alignItems: 'center', elevation: 2, marginBottom: 10 },
+  pdfButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
+  clinicButton: { width: '100%', maxWidth: 500, backgroundColor: '#3182CE', padding: 16, borderRadius: 12, alignItems: 'center', elevation: 2, marginBottom: 30 },
+  clinicButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' }
 });
