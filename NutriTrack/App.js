@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView, StyleSheet } from 'react-native';
+
 import LoginScreen from './src/screens/LoginScreen';
-import HomeScreen from './src/screens/Homescreen';
+import HomeScreen from './src/screens/Homescreen';// Asegúrate de que el nombre del archivo coincida (HomeScreen o Homescreen)
 import ScannerScreen from './src/screens/ScannerScreen';
+import PanelClinicoScreen from './src/screens/PanelClinicoScreen';
 
 export default function App() {
   const [user, setUser] = useState({ nombre: 'Isidora' });
-  const [currentScreen, setCurrentScreen] = useState('home'); // 'login' | 'home' | 'scanner'
+  const [currentScreen, setCurrentScreen] = useState('home'); // Arrancamos en la app móvil normal
 
-  // Estado diario de nutrición
   const [dailyStats, setDailyStats] = useState({
     calorias: 0,
     proteinas: 0,
@@ -26,14 +27,6 @@ export default function App() {
   const handleLogout = () => {
     setUser(null);
     setCurrentScreen('login');
-    // Reiniciar estadísticas al salir
-    setDailyStats({
-      calorias: 0,
-      proteinas: 0,
-      carbos: 0,
-      grasas: 0,
-      historial: [],
-    });
   };
 
   const handleAgregarAlimento = (alimento) => {
@@ -59,6 +52,7 @@ export default function App() {
           user={user}
           stats={dailyStats}
           onAbrirEscaner={() => setCurrentScreen('scanner')}
+          onAbrirPanel={() => setCurrentScreen('panel')} /* <-- NUEVA RUTA */
           onLogout={handleLogout}
         />
       )}
@@ -68,6 +62,10 @@ export default function App() {
           onAgregarAlimento={handleAgregarAlimento}
           onVolver={() => setCurrentScreen('home')}
         />
+      )}
+
+      {currentScreen === 'panel' && (
+        <PanelClinicoScreen onVolverApp={() => setCurrentScreen('home')} />
       )}
     </SafeAreaView>
   );
