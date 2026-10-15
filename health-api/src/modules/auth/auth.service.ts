@@ -28,6 +28,8 @@ export class AuthService {
   }
 
   async register(input: RegisterRequest): Promise<LoginResponse | null> {
+    console.log("registering", input)
+
     const { nombre, email, password } = input
 
     const [usuarioExistente, nutriExistente] = await Promise.all([
