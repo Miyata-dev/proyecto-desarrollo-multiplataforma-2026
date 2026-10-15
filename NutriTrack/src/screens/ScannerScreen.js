@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   FlatList,
   Alert,
+  Platform
 } from 'react-native';
 
 // Simula la API de productos
@@ -45,21 +46,32 @@ export default function ScannerScreen({ onAgregarAlimento, onVolver }) {
   };
 
   const confirmarRegistro = (alimento, origen) => {
-    Alert.alert(
-      'Alimento detectado',
-      `¿Deseas registrar "${alimento.nombre}" (${alimento.calorias} kcal)?\nOrigen: ${origen}`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Agregar',
-          onPress: () => {
-            onAgregarAlimento(alimento);
-            onVolver();
+    if (Platform.OS === 'web') {
+      // Alerta compatible con navegadores web (Safari/Chrome)
+      const confirmar = window.confirm(`¿Deseas registrar "${alimento.nombre}" (${alimento.calorias} kcal)?\nOrigen: ${origen}`);
+      if (confirmar) {
+        onAgregarAlimento(alimento);
+        onVolver();
+      }
+    } else {
+      // Alerta nativa para dispositivos móviles (iOS/Android)
+      Alert.alert(
+        'Alimento detectado',
+        `¿Deseas registrar "${alimento.nombre}" (${alimento.calorias} kcal)?\nOrigen: ${origen}`,
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          {
+            text: 'Agregar',
+            onPress: () => {
+              onAgregarAlimento(alimento);
+              onVolver();
+            },
           },
-        },
-      ]
-    );
+        ]
+      );
+    }
   };
+  
 
   // Filtrado de lista por nombre
   const alimentosFiltrados = ALIMENTOS_MOCK.filter((a) =>

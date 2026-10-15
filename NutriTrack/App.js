@@ -6,8 +6,8 @@ import HomeScreen from './src/screens/Homescreen';
 import ScannerScreen from './src/screens/ScannerScreen';
 
 export default function App() {
-  const [user, setUser] = useState(null);
-  const [currentScreen, setCurrentScreen] = useState('login'); // 'login' | 'home' | 'scanner'
+  const [user, setUser] = useState({ nombre: 'Isidora' });
+  const [currentScreen, setCurrentScreen] = useState('home'); // 'login' | 'home' | 'scanner'
 
   // Estado diario de nutrición
   const [dailyStats, setDailyStats] = useState({
