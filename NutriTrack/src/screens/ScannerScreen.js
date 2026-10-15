@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet, Text, View, TextInput, TouchableOpacity, FlatList, Alert, Platform
 } from 'react-native';
 // CU-01 Precondiciones: Importamos la cámara y los permisos
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { AlimentoService } from '../services/alimentos';
 
 const ALIMENTOS_MOCK = [
   // Productos originales
@@ -25,11 +26,19 @@ const ALIMENTOS_MOCK = [
 export default function ScannerScreen({ onAgregarAlimento, onVolver }) {
   const [codigoInput, setCodigoInput] = useState('');
   const [busqueda, setBusqueda] = useState('');
-  
   // Estados para la cámara
   const [permisoCamara, pedirPermiso] = useCameraPermissions();
   const [escaneando, setEscaneando] = useState(false);
   const [bloquearEscaneo, setBloquearEscaneo] = useState(false);
+
+  useEffect(() => {
+    const getAlimentos = async () => {
+      const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
+      const alimentos = await AlimentoService.getAlimentos(token);
+    }
+
+    getAlimentos();
+  }, []);
 
   // CU-01 (Pasos 1 y 2): Activar cámara y pedir permisos
   const iniciarCamara = async () => {
@@ -191,7 +200,7 @@ const styles = StyleSheet.create({
   backBtnText: { color: '#2E7D32', fontWeight: 'bold', fontSize: 16 },
   headerTitle: { fontSize: 20, fontWeight: 'bold', color: '#212529' },
   content: { flex: 1, padding: 16, maxWidth: 600, width: '100%', alignSelf: 'center' },
-  
+
   cameraContainer: { height: 220, borderRadius: 12, overflow: 'hidden', marginBottom: 20, position: 'relative', backgroundColor: '#000' },
   cancelScanBtn: { position: 'absolute', bottom: 15, alignSelf: 'center', backgroundColor: 'rgba(255,59,48,0.8)', paddingVertical: 8, paddingHorizontal: 16, borderRadius: 8 },
   cancelScanText: { color: '#FFF', fontWeight: 'bold' },

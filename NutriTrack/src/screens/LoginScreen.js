@@ -61,6 +61,10 @@ export default function LoginScreen({ onLoginSuccess }) {
         response = await authService.login(emailLimpio, password);
       }
 
+      if (Platform.OS === 'web' && typeof localStorage !== 'undefined') {
+        localStorage.setItem('token', response.token);
+      }
+
       if (onLoginSuccess) {
         onLoginSuccess(response.user);
       }
