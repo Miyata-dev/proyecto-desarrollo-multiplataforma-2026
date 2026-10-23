@@ -8,7 +8,7 @@ const FALLBACK = Platform.select({
   web: 'http://localhost:3000/api/v1',
   default: 'http://localhost:3000/api/v1',
 })
-
-export const API_URL = ENV_URL || FALLBACK
+// usar la api local, TODO: moverlo a la nube
+export const API_URL = "http://localhost:3000/api/v1";
 console.log('API_URL configurada:', process.env.EXPO_PUBLIC_API_URL);
 export const USE_MOCK = false

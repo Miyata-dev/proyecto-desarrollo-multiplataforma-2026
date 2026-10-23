@@ -6,6 +6,7 @@ import LoginScreen from './src/screens/LoginScreen';
 import HomeScreen from './src/screens/Homescreen';// Asegúrate de que el nombre del archivo coincida (HomeScreen o Homescreen)
 import ScannerScreen from './src/screens/ScannerScreen';
 import PanelClinicoScreen from './src/screens/PanelClinicoScreen';
+import { AlimentosProvider } from "./src/context/AlimentosContext"
 
 export default function App() {
   const [user, setUser] = useState({ nombre: 'Isidora' });
@@ -40,34 +41,36 @@ export default function App() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style="auto" />
+    <AlimentosProvider>
+      <SafeAreaView style={styles.container}>
+        <StatusBar style="auto" />
 
-      {currentScreen === 'login' && (
-        <LoginScreen onLoginSuccess={handleLoginSuccess} />
-      )}
+        {currentScreen === 'login' && (
+          <LoginScreen onLoginSuccess={handleLoginSuccess} />
+        )}
 
-      {currentScreen === 'home' && (
-        <HomeScreen
-          user={user}
-          stats={dailyStats}
-          onAbrirEscaner={() => setCurrentScreen('scanner')}
-          onAbrirPanel={() => setCurrentScreen('panel')} /* <-- NUEVA RUTA */
-          onLogout={handleLogout}
-        />
-      )}
+        {currentScreen === 'home' && (
+          <HomeScreen
+            user={user}
+            stats={dailyStats}
+            onAbrirEscaner={() => setCurrentScreen('scanner')}
+            onAbrirPanel={() => setCurrentScreen('panel')} /* <-- NUEVA RUTA */
+            onLogout={handleLogout}
+          />
+        )}
 
-      {currentScreen === 'scanner' && (
-        <ScannerScreen
-          onAgregarAlimento={handleAgregarAlimento}
-          onVolver={() => setCurrentScreen('home')}
-        />
-      )}
+        {currentScreen === 'scanner' && (
+          <ScannerScreen
+            onAgregarAlimento={handleAgregarAlimento}
+            onVolver={() => setCurrentScreen('home')}
+          />
+        )}
 
-      {currentScreen === 'panel' && (
-        <PanelClinicoScreen onVolverApp={() => setCurrentScreen('home')} />
-      )}
-    </SafeAreaView>
+        {currentScreen === 'panel' && (
+          <PanelClinicoScreen onVolverApp={() => setCurrentScreen('home')} />
+        )}
+      </SafeAreaView>
+    </AlimentosProvider>
   );
 }
 

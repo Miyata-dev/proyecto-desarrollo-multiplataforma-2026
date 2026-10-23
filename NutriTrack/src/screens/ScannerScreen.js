@@ -4,7 +4,7 @@ import {
 } from 'react-native';
 // CU-01 Precondiciones: Importamos la cámara y los permisos
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { AlimentoService } from '../services/alimentos';
+import { useAlimentos } from '../context/AlimentosContext';
 
 const ALIMENTOS_MOCK = [
   // Productos originales
@@ -31,13 +31,10 @@ export default function ScannerScreen({ onAgregarAlimento, onVolver }) {
   const [escaneando, setEscaneando] = useState(false);
   const [bloquearEscaneo, setBloquearEscaneo] = useState(false);
 
-  useEffect(() => {
-    const getAlimentos = async () => {
-      const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
-      const alimentos = await AlimentoService.getAlimentos(token);
-    }
+  const { alimentos } = useAlimentos();
 
-    getAlimentos();
+  useEffect(() => {
+    console.log(alimentos);
   }, []);
 
   // CU-01 (Pasos 1 y 2): Activar cámara y pedir permisos
