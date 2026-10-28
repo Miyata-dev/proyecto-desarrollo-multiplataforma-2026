@@ -16,7 +16,10 @@ export const AlimentosProvider = ({ children }) => {
 
       try {
         const data = await AlimentoService.getAlimentos(token);
-        setAlimentos(data);
+        const arraySeguro = Array.isArray(data) ? data : (data.items || []);
+
+        console.log({ data, arraySeguro });
+        setAlimentos(arraySeguro);
       } catch (error) {
         console.error("Error fetching alimentos", error);
       } finally {
