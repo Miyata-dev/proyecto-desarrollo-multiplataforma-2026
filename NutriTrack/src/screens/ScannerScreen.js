@@ -4,7 +4,7 @@ import {
 } from 'react-native';
 // CU-01 Precondiciones: Importamos la cámara y los permisos
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { AlimentoService } from '../services/alimentos';
+import { useAlimentos } from '../context/AlimentosContext';
 
 const ALIMENTOS_MOCK = [
   // Productos originales
@@ -31,13 +31,10 @@ export default function ScannerScreen({ onAgregarAlimento, onVolver }) {
   const [escaneando, setEscaneando] = useState(false);
   const [bloquearEscaneo, setBloquearEscaneo] = useState(false);
 
-  useEffect(() => {
-    const getAlimentos = async () => {
-      const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
-      const alimentos = await AlimentoService.getAlimentos(token);
-    }
+  const { alimentos } = useAlimentos();
 
-    getAlimentos();
+  useEffect(() => {
+    console.log(alimentos);
   }, []);
 
   // CU-01 (Pasos 1 y 2): Activar cámara y pedir permisos
@@ -59,7 +56,7 @@ export default function ScannerScreen({ onAgregarAlimento, onVolver }) {
     setEscaneando(false);     // Apaga la cámara
 
     // CU-01 (Pasos 5 y 6): Consulta a BD Local (simulado con el array)
-    const encontrado = ALIMENTOS_MOCK.find((a) => a.codigo === data);
+    const encontrado = alimentos.find((a) => a.codigo === data);
 
     if (encontrado) {
       // CU-01 (Paso 7): Despliega vista previa
@@ -85,7 +82,7 @@ export default function ScannerScreen({ onAgregarAlimento, onVolver }) {
   // Buscar por código manual (Flujo Alternativo A1 / HU-03)
   const buscarPorCodigoManual = () => {
     if (!codigoInput.trim()) return;
-    const encontrado = ALIMENTOS_MOCK.find((a) => a.codigo === codigoInput.trim());
+    const encontrado = alimentos.find((a) => a.codigo === codigoInput.trim());
     if (encontrado) {
       confirmarRegistro(encontrado, 'Ingreso Manual');
       setCodigoInput('');
@@ -116,7 +113,7 @@ export default function ScannerScreen({ onAgregarAlimento, onVolver }) {
     }
   };
 
-  const alimentosFiltrados = ALIMENTOS_MOCK.filter((a) =>
+  const alimentosFiltrados = alimentos.filter((a) =>
     a.nombre.toLowerCase().includes(busqueda.toLowerCase())
   );
 

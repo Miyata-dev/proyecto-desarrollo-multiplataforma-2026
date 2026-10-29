@@ -11,6 +11,7 @@ import {
   Platform,
 } from 'react-native';
 import { authService } from '../services/authService';
+import { KEYS } from "../constants/localStorage/keys"
 
 export default function LoginScreen({ onLoginSuccess }) {
   const [isRegistering, setIsRegistering] = useState(false);
@@ -62,7 +63,7 @@ export default function LoginScreen({ onLoginSuccess }) {
       }
 
       if (Platform.OS === 'web' && typeof localStorage !== 'undefined') {
-        localStorage.setItem('token', response.token);
+        localStorage.setItem(KEYS.TOKEN, response.token);
       }
 
       if (onLoginSuccess) {
