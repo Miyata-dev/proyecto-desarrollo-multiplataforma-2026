@@ -27,3 +27,12 @@ curl -X POST http://localhost:3000/api/v1/auth/login \
   -d '{"email":"a@a.com","password":"12345678"}'                # POST con JSON
 curl -H "Authorization: Bearer <token>" \
   http://localhost:3000/api/v1/usuarios/:id                     # con JWT
+
+
+
+-- push mock data
+npx dotenv -e .env.test -- npx prisma db push
+
+
+-- init tests
+npx dotenv -e .env.test -- npx vitest run
