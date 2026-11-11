@@ -5,4 +5,6 @@ export const ROUTES = Object.freeze({
   REGISTER: { path: "/auth/register" },
   ALIMENTOS: { path: "/alimentos" },
   ALIMENTO_BY_CODIGO_BARRAS: { path: "/alimentos/:codigoBarras" },
+  PACIENTES: { path: "/nutricionistas/pacientes" },
+  PACIENTE_HISTORIAL: { path: "/nutricionistas/pacientes/:id/historial" },
 })
