@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
 
-export default function HomeScreen({ user, stats, onAbrirEscaner, onLogout }) {
+export default function HomeScreen({ user, stats, pendientes = 0, onAbrirEscaner, onLogout }) {
   const metaCalorias = 2000;
   const caloriasConsumidas = stats.calorias;
   const caloriasRestantes = Math.max(0, metaCalorias - caloriasConsumidas);
@@ -13,6 +13,9 @@ export default function HomeScreen({ user, stats, onAbrirEscaner, onLogout }) {
         <View>
           <Text style={styles.greeting}>Hola, {user?.nombre || 'Usuario'} </Text>
           <Text style={styles.date}>Resumen de hoy</Text>
+          {pendientes > 0 && (
+            <Text style={styles.date}>⏳ {pendientes} registro(s) pendiente(s) de sincronizar</Text>
+          )}
         </View>
         <TouchableOpacity style={styles.logoutBtn} onPress={onLogout}>
           <Text style={styles.logoutText}>Salir</Text>
@@ -225,4 +228,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
   },
-});
+});

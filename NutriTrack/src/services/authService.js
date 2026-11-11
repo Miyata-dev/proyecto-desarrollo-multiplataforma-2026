@@ -1,107 +1,99 @@
-const API_URL = 'http://localhost:3000/api/v1';
-const USE_MOCK = true;
+import { API_URL, USE_MOCK } from '../config';
 
-// Simulación de la base de datos 
-let usuariosRegistrados = [
-  {
-    id: 'usr_001',
-    email: 'admin@nutritrack.com',
-    password: '123456',
-    nombre: 'Administrador',
-    rol: 'nutricionista',
-  },
-  {
-    id: 'usr_002',
-    email: 'usuario@nutritrack.com',
-    password: 'Password123',
-    nombre: 'Usuario Demo',
-    rol: 'paciente',
-  },
+// ---- Mock (solo desarrollo) ----
+// Los roles usan los mismos valores que el backend: 'usuario' | 'nutricionista'.
+// Las contraseñas cumplen el mínimo de 8 caracteres que exige la API.
+const usuariosRegistrados = [
+  { id: 'usr_001', email: 'admin@nutritrack.com', password: 'Admin1234', nombre: 'Administrador', rol: 'nutricionista' },
+  { id: 'usr_002', email: 'usuario@nutritrack.com', password: 'Password123', nombre: 'Usuario Demo', rol: 'usuario' },
 ];
 
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Decodifica el payload de un JWT ({ sub, email, role, exp }). No valida la firma: eso lo hace el servidor. */
+function decodificarJwt(token) {
+  const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+  const json = decodeURIComponent(
+    atob(payload)
+      .split('')
+      .map((c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'))
+      .join('')
+  );
+  return JSON.parse(json);
+}
+
 export const authService = {
+  /** Devuelve { token, expiresIn, user: { id, email, nombre, rol } } */
   login: async (email, password) => {
     if (USE_MOCK) {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-
+      await esperar(600);
       const emailLimpio = email.trim().toLowerCase();
-      const usuarioEncontrado = usuariosRegistrados.find(
-        (u) => u.email === emailLimpio
-      );
-
-      // Si el correo no existe
-      if (!usuarioEncontrado) {
-        throw new Error('El correo electrónico no está registrado.');
-      }
-
-      // Si la contraseña no coincide
-      if (usuarioEncontrado.password !== password) {
-        throw new Error('Contraseña incorrecta. Inténtalo de nuevo.');
-      }
-
-      // Login exitoso: retorna token y datos del usuario (sin devolver la contraseña)
+      const u = usuariosRegistrados.find((x) => x.email === emailLimpio);
+      if (!u) throw new Error('El correo electrónico no está registrado.');
+      if (u.password !== password) throw new Error('Contraseña incorrecta. Inténtalo de nuevo.');
       return {
-        token: `jwt-token-${usuarioEncontrado.id}-${Date.now()}`,
-        user: {
-          id: usuarioEncontrado.id,
-          email: usuarioEncontrado.email,
-          nombre: usuarioEncontrado.nombre,
-          rol: usuarioEncontrado.rol,
-        },
+        token: `mock-jwt-${u.id}-${Date.now()}`,
+        expiresIn: 3600,
+        user: { id: u.id, email: u.email, nombre: u.nombre, rol: u.rol },
       };
     }
 
-    // Llamada real cuando esté el backend de Node.js / PostgreSQL
-    const response = await fetch(`${API_URL}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
+    // POST /api/v1/auth/login -> 200 { token, expiresIn } | 401 { message, code }
+    let response;
+    try {
+      response = await fetch(`${API_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+    } catch {
+      throw new Error('No se pudo conectar con el servidor. Revisa tu conexión.');
+    }
 
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.message || 'Error al iniciar sesión');
-    return data;
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(
+        response.status === 401 ? 'Correo o contraseña incorrectos.' : data.message || 'Error al iniciar sesión'
+      );
+    }
+
+    // El login solo entrega el token; los datos del usuario salen de sus claims.
+    const claims = decodificarJwt(data.token);
+    return {
+      token: data.token,
+      expiresIn: data.expiresIn,
+      user: {
+        id: claims.sub,
+        email: claims.email,
+        nombre: claims.email.split('@')[0], // TODO: reemplazar cuando la API exponga el nombre
+        rol: claims.role,
+      },
+    };
   },
 
   register: async (nombre, email, password) => {
     if (USE_MOCK) {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-
+      await esperar(600);
       const emailLimpio = email.trim().toLowerCase();
-      const yaExiste = usuariosRegistrados.some((u) => u.email === emailLimpio);
-
-      if (yaExiste) {
+      if (usuariosRegistrados.some((u) => u.email === emailLimpio)) {
         throw new Error('Este correo ya se encuentra registrado.');
       }
-
-      const nuevoUsuario = {
-        id: `usr_${Date.now()}`,
-        email: emailLimpio,
-        password: password,
-        nombre: nombre.trim(),
-        rol: 'paciente',
-      };
-
-      usuariosRegistrados.push(nuevoUsuario);
-
+      const nuevo = { id: `usr_${Date.now()}`, email: emailLimpio, password, nombre: nombre.trim(), rol: 'usuario' };
+      usuariosRegistrados.push(nuevo);
       return {
-        token: `jwt-token-${nuevoUsuario.id}-${Date.now()}`,
-        user: {
-          id: nuevoUsuario.id,
-          email: nuevoUsuario.email,
-          nombre: nuevoUsuario.nombre,
-          rol: nuevoUsuario.rol,
-        },
+        token: `mock-jwt-${nuevo.id}-${Date.now()}`,
+        expiresIn: 3600,
+        user: { id: nuevo.id, email: nuevo.email, nombre: nuevo.nombre, rol: nuevo.rol },
       };
     }
 
+    // OJO: la API todavía no tiene POST /auth/register (hay una rama fix/register en el repo).
     const response = await fetch(`${API_URL}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ nombre, email, password }),
     });
-
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.message || 'Error al registrarse');
     return data;
   },
