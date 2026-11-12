@@ -72,11 +72,6 @@ export default function HomeScreen({ user, stats, pendientes = 0, onAbrirEscaner
         <Text style={styles.pdfButtonText}>📄 Exportar Reporte (PDF)</Text>
       </TouchableOpacity>
 
-      {/* NUEVO BOTÓN: Portal Clínico */}
-      <TouchableOpacity style={styles.clinicButton} onPress={onAbrirPanel}>
-        <Text style={styles.clinicButtonText}> Ver Portal Nutricionista (HU-07)</Text>
-      </TouchableOpacity>
-      
     </ScrollView>
   );
 }
@@ -110,4 +105,4 @@ const styles = StyleSheet.create({
   pdfButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
   clinicButton: { width: '100%', maxWidth: 500, backgroundColor: '#3182CE', padding: 16, borderRadius: 12, alignItems: 'center', elevation: 2, marginBottom: 30 },
   clinicButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' }
-});
+});

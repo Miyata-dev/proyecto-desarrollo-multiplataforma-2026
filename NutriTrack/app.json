@@ -29,7 +29,9 @@
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      "expo-sqlite",
+      "expo-status-bar"
     ]
   }
 }
