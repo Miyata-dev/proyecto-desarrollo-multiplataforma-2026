@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { authService } from '../services/authService';
 import { KEYS } from "../constants/localStorage/keys"
+import { avisar } from '../utils/avisar';
 
 export default function LoginScreen({ onLoginSuccess }) {
   const [isRegistering, setIsRegistering] = useState(false);
@@ -31,22 +32,22 @@ export default function LoginScreen({ onLoginSuccess }) {
 
     // 1. Validaciones básicas
     if (!emailLimpio || !password) {
-      Alert.alert('Campos incompletos', 'Por favor llena todos los campos.');
+      avisar('Campos incompletos', 'Por favor llena todos los campos.');
       return;
     }
 
     if (!validarEmail(emailLimpio)) {
-      Alert.alert('Correo inválido', 'Por favor ingresa un correo electrónico válido (ejemplo: usuario@correo.com).');
+      avisar('Correo inválido', 'Por favor ingresa un correo electrónico válido (ejemplo: usuario@correo.com).');
       return;
     }
 
     if (password.length < 8) {
-      Alert.alert('Contraseña débil', 'La contraseña debe tener al menos 8 caracteres.');
+      avisar('Contraseña débil', 'La contraseña debe tener al menos 8 caracteres.');
       return;
     }
 
     if (isRegistering && !nombre.trim()) {
-      Alert.alert('Nombre requerido', 'Por favor ingresa tu nombre completo.');
+      avisar('Nombre requerido', 'Por favor ingresa tu nombre completo.');
       return;
     }
 
@@ -57,7 +58,7 @@ export default function LoginScreen({ onLoginSuccess }) {
 
       if (isRegistering) {
         response = await authService.register(nombre, emailLimpio, password);
-        Alert.alert('Registro exitoso', `¡Cuenta creada para ${response.user.nombre}!`);
+        avisar('Registro exitoso', `¡Cuenta creada para ${response.user.nombre}!`);
       } else {
         response = await authService.login(emailLimpio, password);
       }
@@ -67,10 +68,10 @@ export default function LoginScreen({ onLoginSuccess }) {
       }
 
       if (onLoginSuccess) {
-        onLoginSuccess(response.user);
+        onLoginSuccess(response.user, response.token);
       }
     } catch (error) {
-      Alert.alert('Error de autenticación', error.message);
+      avisar('Error de autenticación', error.message);
     } finally {
       setLoading(false);
     }
@@ -226,4 +227,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
-});
+});

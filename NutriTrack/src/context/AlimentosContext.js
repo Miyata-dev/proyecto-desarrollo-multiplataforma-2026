@@ -1,4 +1,5 @@
 import { createContext, useState, useEffect, useContext } from 'react';
+import { Platform } from 'react-native';
 import { AlimentoService } from '../services/alimentos';
 import { KEYS } from "../constants/localStorage/keys"
 
@@ -10,7 +11,7 @@ export const AlimentosProvider = ({ children }) => {
 
   useEffect(() => {
     const fetchAlimentos = async () => {
-      const token = localStorage.getItem(KEYS.TOKEN);
+      const token = Platform.OS === 'web' && typeof localStorage !== 'undefined' ? localStorage.getItem(KEYS.TOKEN) : null;
 
       if (!token) return setLoading(false); //se asegura de obtener los alimentos solo si el token existe.
 
@@ -49,4 +50,4 @@ export const useAlimentos = () => {
     throw new Error('useAlimentos must be used within an AlimentosProvider');
   }
   return context;
-};
+};

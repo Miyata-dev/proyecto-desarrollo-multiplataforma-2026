@@ -1,43 +1,77 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView, StyleSheet } from 'react-native';
+import { Alert, Platform, SafeAreaView, StyleSheet } from 'react-native';
 
 import LoginScreen from './src/screens/LoginScreen';
-import HomeScreen from './src/screens/Homescreen';// Asegúrate de que el nombre del archivo coincida (HomeScreen o Homescreen)
+import HomeScreen from './src/screens/Homescreen';
 import ScannerScreen from './src/screens/ScannerScreen';
 import PanelClinicoScreen from './src/screens/PanelClinicoScreen';
-import { AlimentosProvider } from "./src/context/AlimentosContext"
+import NutricionistaScreen from './src/screens/NutricionistaScreen';
+import { AlimentosProvider } from './src/context/AlimentosContext';
+import { getDb } from './src/db/database';
+import {
+  registrarConsumo,
+  obtenerResumenHoy,
+  contarPendientes,
+} from './src/repositories/nutricionRepository';
+import { sincronizarCatalogo } from './src/services/catalogoService';
+
+const STATS_VACIAS = { calorias: 0, proteinas: 0, carbos: 0, grasas: 0, historial: [] };
+const ES_WEB = Platform.OS === 'web'; // en web no hay SQLite local
 
 export default function App() {
-  const [user, setUser] = useState({ nombre: 'Isidora' });
-  const [currentScreen, setCurrentScreen] = useState('home'); // Arrancamos en la app móvil normal
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(null); // en memoria; pendiente: SecureStore/Keychain (RNF-02)
+  const [currentScreen, setCurrentScreen] = useState('login'); // 'login' | 'home' | 'scanner' | 'panel' | 'clinico'
+  const [dailyStats, setDailyStats] = useState(STATS_VACIAS);
+  const [pendientes, setPendientes] = useState(0);
 
-  const [dailyStats, setDailyStats] = useState({
-    calorias: 0,
-    proteinas: 0,
-    carbos: 0,
-    grasas: 0,
-    historial: [],
-  });
+  // Abre/migra SQLite al arrancar para que el primer escaneo no pague ese costo.
+  useEffect(() => {
+    if (ES_WEB) return;
+    getDb().catch(() => Alert.alert('Error', 'No se pudo abrir la base de datos local.'));
+  }, []);
 
-  const handleLoginSuccess = (userData) => {
+  // Lee desde SQLite (fuente de verdad en modo offline-first).
+  const refrescarDesdeDb = useCallback(async (usuarioId) => {
+    const [resumen, n] = await Promise.all([obtenerResumenHoy(usuarioId), contarPendientes(usuarioId)]);
+    setDailyStats(resumen);
+    setPendientes(n);
+  }, []);
+
+  const handleLoginSuccess = async (userData, jwt) => {
     setUser(userData);
+    setToken(jwt);
+
+    // El rol viene de la API: los nutricionistas van al panel clínico, los usuarios a la app de registro.
+    if (userData.rol === 'nutricionista') {
+      setCurrentScreen('clinico');
+      return;
+    }
     setCurrentScreen('home');
+    if (ES_WEB) return;
+
+    // Actualiza el catálogo local desde la API en segundo plano; si falla (sin red) se usa el catálogo guardado.
+    sincronizarCatalogo(jwt).catch(() => {});
+    try {
+      await refrescarDesdeDb(userData.id);
+    } catch {
+      Alert.alert('Error', 'No se pudo cargar tu historial local.');
+    }
   };
 
   const handleLogout = () => {
     setUser(null);
+    setToken(null);
     setCurrentScreen('login');
+    setDailyStats(STATS_VACIAS);
+    setPendientes(0);
   };
 
-  const handleAgregarAlimento = (alimento) => {
-    setDailyStats((prev) => ({
-      calorias: prev.calorias + alimento.calorias,
-      proteinas: prev.proteinas + alimento.proteinas,
-      carbos: prev.carbos + alimento.carbos,
-      grasas: prev.grasas + alimento.grasas,
-      historial: [alimento, ...prev.historial],
-    }));
+  // Se guarda SIEMPRE en SQLite, haya o no red (HU-04). Queda marcado como no sincronizado.
+  const handleAgregarAlimento = async (alimento, cantidad = 1) => {
+    await registrarConsumo({ usuarioId: user.id, alimento, cantidad });
+    await refrescarDesdeDb(user.id);
   };
 
   return (
@@ -53,10 +87,15 @@ export default function App() {
           <HomeScreen
             user={user}
             stats={dailyStats}
+            pendientes={pendientes}
             onAbrirEscaner={() => setCurrentScreen('scanner')}
-            onAbrirPanel={() => setCurrentScreen('panel')} /* <-- NUEVA RUTA */
+            onAbrirPanel={() => setCurrentScreen('panel')}
             onLogout={handleLogout}
           />
+        )}
+
+        {currentScreen === 'clinico' && (
+          <NutricionistaScreen user={user} token={token} onLogout={handleLogout} />
         )}
 
         {currentScreen === 'scanner' && (
