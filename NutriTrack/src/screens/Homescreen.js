@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-nati
 import { generarReportePDF } from '../utils/reportePDF';
 
 // Recibimos la nueva función onAbrirPanel
-export default function HomeScreen({ user, stats, onAbrirEscaner, onAbrirPanel, onLogout }) {
+export default function HomeScreen({ user, stats, pendientes = 0, onAbrirEscaner, onAbrirPanel, onLogout }) {
   const metaCalorias = 2000;
   const caloriasConsumidas = stats.calorias;
   const caloriasRestantes = Math.max(0, metaCalorias - caloriasConsumidas);
@@ -15,6 +15,9 @@ export default function HomeScreen({ user, stats, onAbrirEscaner, onAbrirPanel, 
         <View>
           <Text style={styles.greeting}>Hola, {user?.nombre || 'Usuario'} </Text>
           <Text style={styles.date}>Resumen de hoy</Text>
+          {pendientes > 0 && (
+            <Text style={styles.date}>⏳ {pendientes} registro(s) pendiente(s) de sincronizar</Text>
+          )}
         </View>
         <TouchableOpacity style={styles.logoutBtn} onPress={onLogout}>
           <Text style={styles.logoutText}>Salir</Text>
@@ -107,4 +110,4 @@ const styles = StyleSheet.create({
   pdfButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
   clinicButton: { width: '100%', maxWidth: 500, backgroundColor: '#3182CE', padding: 16, borderRadius: 12, alignItems: 'center', elevation: 2, marginBottom: 30 },
   clinicButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' }
-});
+});
