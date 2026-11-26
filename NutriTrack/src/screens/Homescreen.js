@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-nati
 import { generarReportePDF } from '../utils/reportePDF';
 
 // Recibimos la nueva función onAbrirPanel
-export default function HomeScreen({ user, stats, pendientes = 0, onAbrirEscaner, onAbrirPanel, onLogout }) {
+export default function HomeScreen({ user, stats, syncTexto, onSincronizar, onAbrirEscaner, onAbrirPanel, onLogout }) {
   const metaCalorias = 2000;
   const caloriasConsumidas = stats.calorias;
   const caloriasRestantes = Math.max(0, metaCalorias - caloriasConsumidas);
@@ -15,8 +15,10 @@ export default function HomeScreen({ user, stats, pendientes = 0, onAbrirEscaner
         <View>
           <Text style={styles.greeting}>Hola, {user?.nombre || 'Usuario'} </Text>
           <Text style={styles.date}>Resumen de hoy</Text>
-          {pendientes > 0 && (
-            <Text style={styles.date}>⏳ {pendientes} registro(s) pendiente(s) de sincronizar</Text>
+          {!!syncTexto && (
+            <TouchableOpacity onPress={onSincronizar} disabled={!onSincronizar}>
+              <Text style={styles.date}>{syncTexto}</Text>
+            </TouchableOpacity>
           )}
         </View>
         <TouchableOpacity style={styles.logoutBtn} onPress={onLogout}>

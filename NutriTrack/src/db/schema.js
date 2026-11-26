@@ -32,3 +32,11 @@ CREATE TABLE IF NOT EXISTS detalle_registro (
 CREATE INDEX IF NOT EXISTS idx_registro_sincronizado ON registro_diario (usuario_id, sincronizado);
 CREATE INDEX IF NOT EXISTS idx_detalle_registro ON detalle_registro (registro_diario_id);
 `;
+
+// v2: metadatos locales (id del dispositivo, última sincronización por usuario).
+export const SCHEMA_V2 = `
+CREATE TABLE IF NOT EXISTS meta (
+  clave  TEXT PRIMARY KEY NOT NULL,
+  valor  TEXT NOT NULL
+);
+`;
