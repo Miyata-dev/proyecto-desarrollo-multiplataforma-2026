@@ -9,12 +9,9 @@ import PanelClinicoScreen from './src/screens/PanelClinicoScreen';
 import NutricionistaScreen from './src/screens/NutricionistaScreen';
 import { AlimentosProvider } from './src/context/AlimentosContext';
 import { getDb } from './src/db/database';
-import {
-  registrarConsumo,
-  obtenerResumenHoy,
-  contarPendientes,
-} from './src/repositories/nutricionRepository';
+import { registrarConsumo, obtenerResumenHoy } from './src/repositories/nutricionRepository';
 import { sincronizarCatalogo } from './src/services/catalogoService';
+import { useSincronizacion } from './src/hooks/useSincronizacion';
 
 const STATS_VACIAS = { calorias: 0, proteinas: 0, carbos: 0, grasas: 0, historial: [] };
 const ES_WEB = Platform.OS === 'web'; // en web no hay SQLite local
@@ -24,7 +21,13 @@ export default function App() {
   const [token, setToken] = useState(null); // en memoria; pendiente: SecureStore/Keychain (RNF-02)
   const [currentScreen, setCurrentScreen] = useState('login'); // 'login' | 'home' | 'scanner' | 'panel' | 'clinico'
   const [dailyStats, setDailyStats] = useState(STATS_VACIAS);
-  const [pendientes, setPendientes] = useState(0);
+
+  // Sincronización automática de los registros offline con la API (solo app móvil, rol usuario).
+  const sync = useSincronizacion({
+    token,
+    usuarioId: user?.id,
+    activo: !ES_WEB && Boolean(user) && user.rol !== 'nutricionista',
+  });
 
   // Abre/migra SQLite al arrancar para que el primer escaneo no pague ese costo.
   useEffect(() => {
@@ -34,9 +37,7 @@ export default function App() {
 
   // Lee desde SQLite (fuente de verdad en modo offline-first).
   const refrescarDesdeDb = useCallback(async (usuarioId) => {
-    const [resumen, n] = await Promise.all([obtenerResumenHoy(usuarioId), contarPendientes(usuarioId)]);
-    setDailyStats(resumen);
-    setPendientes(n);
+    setDailyStats(await obtenerResumenHoy(usuarioId));
   }, []);
 
   const handleLoginSuccess = async (userData, jwt) => {
@@ -65,13 +66,13 @@ export default function App() {
     setToken(null);
     setCurrentScreen('login');
     setDailyStats(STATS_VACIAS);
-    setPendientes(0);
   };
 
   // Se guarda SIEMPRE en SQLite, haya o no red (HU-04). Queda marcado como no sincronizado.
   const handleAgregarAlimento = async (alimento, cantidad = 1) => {
     await registrarConsumo({ usuarioId: user.id, alimento, cantidad });
     await refrescarDesdeDb(user.id);
+    sync.notificarCambioLocal().catch(() => {}); // intenta enviarlo ya, sin hacer esperar al usuario
   };
 
   return (
@@ -87,7 +88,8 @@ export default function App() {
           <HomeScreen
             user={user}
             stats={dailyStats}
-            pendientes={pendientes}
+            syncTexto={sync.texto}
+            onSincronizar={sync.sincronizarAhora}
             onAbrirEscaner={() => setCurrentScreen('scanner')}
             onAbrirPanel={() => setCurrentScreen('panel')}
             onLogout={handleLogout}

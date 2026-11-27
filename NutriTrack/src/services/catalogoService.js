@@ -1,5 +1,5 @@
 import { API_URL } from '../config';
-import { guardarCatalogo } from '../repositories/nutricionRepository';
+import { reemplazarCatalogo } from '../repositories/nutricionRepository';
 
 const TAMANO_PAGINA = 100; // máximo permitido por la API (por defecto entrega solo 20)
 
@@ -29,7 +29,7 @@ async function pedirPagina(token, offset) {
 }
 
 /**
- * Descarga el catálogo completo desde la API (GET /alimentos -> { items, total }) y lo guarda en SQLite.
+ * Descarga el catálogo completo desde la API (GET /alimentos -> { items, total }) y deja SQLite igual a él.
  * El escáner siempre lee de SQLite. Si no hay red o la API falla, lanza error y se sigue usando el catálogo local.
  * Devuelve cuántos alimentos válidos se guardaron.
  */
@@ -44,6 +44,6 @@ export async function sincronizarCatalogo(token) {
     offset += TAMANO_PAGINA;
     if (lista.length < TAMANO_PAGINA || offset >= total) break;
   }
-  await guardarCatalogo(todos);
+  await reemplazarCatalogo(todos); // el catálogo local queda igual al del servidor
   return todos.length;
 }

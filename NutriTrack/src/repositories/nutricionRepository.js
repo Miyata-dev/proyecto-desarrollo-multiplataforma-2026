@@ -67,6 +67,30 @@ export async function guardarCatalogo(alimentos) {
   });
 }
 
+/**
+ * Deja el catálogo local igual al del servidor: inserta/actualiza lo que llega de la API y elimina los
+ * alimentos que solo existen en el celular. Motivo: el servidor rechaza (clave foránea) cualquier registro
+ * que use un alimento que no está en su catálogo. Los alimentos ya usados en registros locales NO se borran.
+ * Solo debe llamarse con el catálogo COMPLETO descargado con éxito. Devuelve cuántos alimentos locales eliminó.
+ */
+export async function reemplazarCatalogo(alimentos) {
+  if (!alimentos.length) return 0;
+  await guardarCatalogo(alimentos);
+
+  const db = await getDb();
+  const remotos = new Set(alimentos.map((a) => a.codigoBarras));
+  const locales = await db.getAllAsync(
+    'SELECT codigo_barras FROM alimento WHERE codigo_barras NOT IN (SELECT alimento_id FROM detalle_registro)'
+  );
+  const sobran = locales.map((l) => l.codigo_barras).filter((c) => !remotos.has(c));
+  if (sobran.length > 0) {
+    await db.withTransactionAsync(async () => {
+      for (const c of sobran) await db.runAsync('DELETE FROM alimento WHERE codigo_barras = ?', c);
+    });
+  }
+  return sobran.length;
+}
+
 // ---------- consumos (offline-first) ----------
 /**
  * Registra un consumo SIEMPRE en SQLite, sin necesitar red (HU-04).
@@ -180,13 +204,45 @@ export async function obtenerRegistrosPendientes(usuarioId) {
   return resultado;
 }
 
-/** Se llama cuando la API confirma la sincronización (ids en `sincronizados` de la respuesta). */
-export async function marcarSincronizados(ids) {
-  if (!ids.length) return;
+/**
+ * Marca como sincronizados los registros que la API confirmó. `items` = [{ id, updatedAt }] con el
+ * `updatedAt` que se ENVIÓ. Solo se marca si el registro no cambió mientras se enviaba: si el usuario
+ * agregó otro alimento durante la sincronización, el registro sigue pendiente y viaja en el próximo ciclo.
+ */
+export async function marcarSincronizados(items) {
+  if (!items.length) return;
   const db = await getDb();
   await db.withTransactionAsync(async () => {
-    for (const id of ids) {
-      await db.runAsync('UPDATE registro_diario SET sincronizado = 1 WHERE id = ?', id);
+    for (const { id, updatedAt } of items) {
+      await db.runAsync(
+        'UPDATE registro_diario SET sincronizado = 1 WHERE id = ? AND updated_at = ?',
+        id, updatedAt
+      );
     }
   });
+}
+
+// ---------- metadatos (id del dispositivo, última sincronización) ----------
+export async function obtenerMeta(clave) {
+  const db = await getDb();
+  const fila = await db.getFirstAsync('SELECT valor FROM meta WHERE clave = ?', clave);
+  return fila?.valor ?? null;
+}
+
+export async function guardarMeta(clave, valor) {
+  const db = await getDb();
+  await db.runAsync(
+    'INSERT INTO meta (clave, valor) VALUES (?, ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor',
+    clave, valor
+  );
+}
+
+/** Identificador estable de este celular; el servidor lo recibe en cada sincronización. */
+export async function obtenerDeviceId() {
+  let id = await obtenerMeta('deviceId');
+  if (!id) {
+    id = `DEV-${randomUUID()}`;
+    await guardarMeta('deviceId', id);
+  }
+  return id;
 }

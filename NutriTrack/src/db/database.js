@@ -1,9 +1,9 @@
 import * as SQLite from 'expo-sqlite';
-import { SCHEMA_V1 } from './schema';
+import { SCHEMA_V1, SCHEMA_V2 } from './schema';
 import { ALIMENTOS_SEED } from './seed';
 
 const DB_NAME = 'nutritrack.db';
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 let dbPromise = null;
 
@@ -35,9 +35,15 @@ async function inicializar() {
         );
       }
     });
+    await db.execAsync('PRAGMA user_version = 1');
+  }
+
+  // v2: tabla de metadatos para la sincronización (los celulares que ya estaban en v1 se migran aquí).
+  if (versionActual < 2) {
+    await db.execAsync(SCHEMA_V2);
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   }
-  // if (versionActual < 2) { ...futuras migraciones... }
+  // if (versionActual < 3) { ...futuras migraciones... }
 
   return db;
 }
