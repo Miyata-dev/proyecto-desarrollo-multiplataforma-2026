@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
+    />
+    <title>%WEB_TITLE%</title>
+
+    <!-- Configuración PWA (Web App Manifest e íconos) -->
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+
+    <!-- Soporte modo aplicación nativa en móviles (Android / iOS Safari) -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="NutriTrack" />
+
+    <!-- Reset recomendado por react-native-web -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+
+    <!-- Captura temprana del evento beforeinstallprompt antes de que React monte -->
+    <script>
+      window.__NUTRITRACK_INSTALL_PROMPT__ = null;
+      window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        window.__NUTRITRACK_INSTALL_PROMPT__ = event;
+        window.dispatchEvent(new Event('nutritrack-pwa-installable'));
+      });
+      window.addEventListener('appinstalled', function () {
+        window.__NUTRITRACK_INSTALL_PROMPT__ = null;
+        window.dispatchEvent(new Event('nutritrack-pwa-installed'));
+      });
+    </script>
+  </head>
+
+  <body>
+    <noscript>Necesitas habilitar JavaScript para ejecutar NutriTrack.</noscript>
+    <div id="root"></div>
+
+    <!-- Registro del Service Worker para habilitar instalación PWA y caché del shell -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function (err) {
+            console.warn('[PWA] No se pudo registrar el Service Worker:', err);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

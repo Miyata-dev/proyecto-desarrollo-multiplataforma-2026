@@ -18,7 +18,19 @@
       }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "output": "single",
+      "favicon": "./public/icons/icon-192.png",
+      "name": "NutriTrack",
+      "shortName": "NutriTrack",
+      "lang": "es",
+      "description": "Control de alimentación, macronutrientes y seguimiento nutricional.",
+      "themeColor": "#2E7D32",
+      "backgroundColor": "#F8F9FA",
+      "display": "standalone",
+      "orientation": "any",
+      "scope": "/",
+      "startUrl": "/",
+      "preferRelatedApplications": false
     },
     "plugins": [
       "expo-sharing",

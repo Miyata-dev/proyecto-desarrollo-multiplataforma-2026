@@ -12,6 +12,7 @@ import { getDb } from './src/db/database';
 import { registrarConsumo, obtenerResumenHoy } from './src/repositories/nutricionRepository';
 import { sincronizarCatalogo } from './src/services/catalogoService';
 import { useSincronizacion } from './src/hooks/useSincronizacion';
+import BannerInstalarPwa from './src/components/pwa/BannerInstalarPwa';
 
 const STATS_VACIAS = { calorias: 0, proteinas: 0, carbos: 0, grasas: 0, historial: [] };
 const ES_WEB = Platform.OS === 'web'; // en web no hay SQLite local
@@ -79,6 +80,7 @@ export default function App() {
     <AlimentosProvider>
       <SafeAreaView style={styles.container}>
         <StatusBar style="auto" />
+        <BannerInstalarPwa />
 
         {currentScreen === 'login' && (
           <LoginScreen onLoginSuccess={handleLoginSuccess} />
