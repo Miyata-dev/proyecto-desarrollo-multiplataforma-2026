@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 import {
   alimentoSchema,
+  createAlimentoSchema,
   alimentoParamsSchema,
   alimentoQuerySchema,
   alimentoListResponseSchema,
@@ -23,7 +24,7 @@ export async function alimentoRoutes(app: FastifyInstance) {
       preHandler: [authenticate],
       schema: {
         tags: ['Alimentos'],
-        summary: 'Busca un alimento por código de barras',
+        summary: 'Busca un alimento por código de barras (PostgreSQL + Open Food Facts)',
         params: alimentoParamsSchema,
         response: { 200: alimentoSchema, 404: errorSchema },
       },
@@ -37,6 +38,23 @@ export async function alimentoRoutes(app: FastifyInstance) {
         })
       }
       return reply.status(200).send(alimento)
+    },
+  )
+
+  server.post(
+    ROUTES.ALIMENTOS.path,
+    {
+      preHandler: [authenticate],
+      schema: {
+        tags: ['Alimentos'],
+        summary: 'Registra o actualiza un alimento en el catálogo (p. ej. escaneado desde Open Food Facts)',
+        body: createAlimentoSchema,
+        response: { 201: alimentoSchema },
+      },
+    },
+    async (request, reply) => {
+      const guardado = await service.upsert(request.body)
+      return reply.status(201).send(guardado)
     },
   )
 

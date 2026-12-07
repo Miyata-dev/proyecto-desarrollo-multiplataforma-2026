@@ -5,7 +5,7 @@
  * - Evita cachear llamadas a la API o endpoints internos de Metro en desarrollo.
  */
 
-const CACHE_NAME = 'nutritrack-pwa-v2';
+const CACHE_NAME = 'nutritrack-pwa-v3';
 const PRECACHE_URLS = [
   '/manifest.json',
   '/icons/icon-192.png',

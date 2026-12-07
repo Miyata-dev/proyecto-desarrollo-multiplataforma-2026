@@ -125,7 +125,7 @@ export function crearRepositorio(almacen, { semilla = [], uuid, ahora = () => ne
     const t = ahora();
     await mutar((e) => {
       if (!e.alimentos[alimento.codigoBarras]) {
-        throw new Error(`El alimento ${alimento.codigoBarras} no existe en el catálogo local`);
+        e.alimentos[alimento.codigoBarras] = alimentoPublico(alimento);
       }
       let registro = e.registros.find((r) => r.usuarioId === usuarioId && r.fecha === fecha);
       if (!registro) {

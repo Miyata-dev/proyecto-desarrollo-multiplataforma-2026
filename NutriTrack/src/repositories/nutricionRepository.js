@@ -102,6 +102,18 @@ export async function registrarConsumo({ usuarioId, alimento, cantidad = 1 }) {
   const ahora = ahoraISO();
 
   await db.withTransactionAsync(async () => {
+    // Asegura que el alimento exista en SQLite (p. ej. recién escaneado desde Open Food Facts).
+    await db.runAsync(
+      `INSERT OR IGNORE INTO alimento (codigo_barras, nombre, calorias, proteinas, carbohidratos, grasas)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      alimento.codigoBarras,
+      alimento.nombre,
+      alimento.calorias,
+      alimento.proteinas,
+      alimento.carbohidratos,
+      alimento.grasas
+    );
+
     let registro = await db.getFirstAsync(
       'SELECT id FROM registro_diario WHERE usuario_id = ? AND fecha = ?',
       usuarioId, fecha

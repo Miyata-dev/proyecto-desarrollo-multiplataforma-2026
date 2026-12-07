@@ -101,7 +101,7 @@ export default function App() {
     return () => { vigente = false; };
   }, []);
 
-  // Se guarda SIEMPRE en SQLite, haya o no red (HU-04). Queda marcado como no sincronizado.
+  // Se guarda SIEMPRE localmente (SQLite en móvil, IndexedDB en PWA web) y luego se sincroniza (HU-04).
   const handleAgregarAlimento = async (alimento, cantidad = 1) => {
     await registrarConsumo({ usuarioId: user.id, alimento, cantidad });
     await refrescarDesdeDb(user.id);
@@ -152,6 +152,7 @@ export default function App() {
 
         {currentScreen === 'scanner' && (
           <ScannerScreen
+            token={token}
             onAgregarAlimento={handleAgregarAlimento}
             onVolver={() => setCurrentScreen('home')}
           />
