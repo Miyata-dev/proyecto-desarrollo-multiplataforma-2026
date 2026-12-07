@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import * as Network from 'expo-network';
 import { contarPendientes } from '../repositories/nutricionRepository';
 import { sincronizarPendientes } from '../services/syncService';
+import { hayConexion, suscribirRed } from '../services/red';
 
 /*
  * Sincronización automática y transparente (RF-04). Mientras la app está abierta con sesión iniciada:
@@ -19,8 +19,6 @@ const ESPERA_BASE_MS = 15000;
 const ESPERA_MAX_MS = 5 * 60 * 1000;
 const ESPERA_SIN_ENDPOINT_MS = 10 * 60 * 1000;
 const ESPERA_SESION_MS = 30 * 60 * 1000;
-
-const hayRed = (s) => s?.isConnected !== false && s?.isInternetReachable !== false;
 
 export function textoSincronizacion(estado, pendientes, detalle) {
   const n = pendientes === 1 ? '1 registro' : `${pendientes} registros`;
@@ -114,15 +112,14 @@ export function useSincronizacion({ token, usuarioId, activo }) {
     bloqueadoHasta.current = 0;
 
     // 1) estado inicial de la red + primer intento
-    Network.getNetworkStateAsync()
-      .then((s) => { enLinea.current = hayRed(s); })
-      .catch(() => { enLinea.current = true; })
+    hayConexion()
+      .then((conectado) => { enLinea.current = conectado; })
       .finally(() => sincronizarRef.current({ forzar: true }));
 
     // 2) cambios de red: al volver la conexión, sincroniza de inmediato
-    const subRed = Network.addNetworkStateListener((s) => {
+    const subRed = suscribirRed((conectado) => {
       const antes = enLinea.current;
-      enLinea.current = hayRed(s);
+      enLinea.current = conectado;
       if (enLinea.current && !antes) {
         fallos.current = 0;
         bloqueadoHasta.current = 0;
@@ -153,6 +150,7 @@ export function useSincronizacion({ token, usuarioId, activo }) {
     detalle,
     ultimaSync,
     texto: textoSincronizacion(estado, pendientes, detalle),
+    refrescar: refrescarPendientes,
     sincronizarAhora: () => sincronizar({ forzar: true }),
     notificarCambioLocal: async () => {
       await refrescarPendientes();

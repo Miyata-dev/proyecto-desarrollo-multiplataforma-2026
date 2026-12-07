@@ -56,7 +56,7 @@ export class AuthService {
     role: Role,
     nombre: string,
   ): LoginResponse {
-    const expiresIn = 3600
+    const expiresIn = this.app.config.JWT_EXPIRES_IN
     const token = this.app.jwt.sign({ sub, email, role }, { expiresIn })
     return {
       token,

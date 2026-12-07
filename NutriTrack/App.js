@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Alert, Platform, SafeAreaView, StyleSheet } from 'react-native';
+import { ActivityIndicator, Alert, Platform, SafeAreaView, StyleSheet } from 'react-native';
 
 import LoginScreen from './src/screens/LoginScreen';
 import HomeScreen from './src/screens/Homescreen';
@@ -12,14 +12,21 @@ import { getDb } from './src/db/database';
 import { registrarConsumo, obtenerResumenHoy } from './src/repositories/nutricionRepository';
 import { sincronizarCatalogo } from './src/services/catalogoService';
 import { useSincronizacion } from './src/hooks/useSincronizacion';
+import { guardarSesion, leerSesion, borrarSesion } from './src/services/sesionSegura';
+import {
+  registrarSyncSegundoPlano,
+  cancelarSyncSegundoPlano,
+  probarSegundoPlano,
+} from './src/services/segundoPlano';
 import BannerInstalarPwa from './src/components/pwa/BannerInstalarPwa';
 
 const STATS_VACIAS = { calorias: 0, proteinas: 0, carbos: 0, grasas: 0, historial: [] };
-const ES_WEB = Platform.OS === 'web'; // en web no hay SQLite local
+const ES_WEB = Platform.OS === 'web'; // en web el almacenamiento local es IndexedDB (ver nutricionRepository.web.js)
 
 export default function App() {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null); // en memoria; pendiente: SecureStore/Keychain (RNF-02)
+  const [token, setToken] = useState(null); // también se guarda cifrado (Keystore/Keychain) para el segundo plano
+  const [restaurando, setRestaurando] = useState(true); // buscando una sesión guardada al abrir la app
   const [currentScreen, setCurrentScreen] = useState('login'); // 'login' | 'home' | 'scanner' | 'panel' | 'clinico'
   const [dailyStats, setDailyStats] = useState(STATS_VACIAS);
 
@@ -27,12 +34,12 @@ export default function App() {
   const sync = useSincronizacion({
     token,
     usuarioId: user?.id,
-    activo: !ES_WEB && Boolean(user) && user.rol !== 'nutricionista',
+    activo: Boolean(user) && user.rol !== 'nutricionista',
   });
 
   // Abre/migra SQLite al arrancar para que el primer escaneo no pague ese costo.
   useEffect(() => {
-    if (ES_WEB) return;
+    if (ES_WEB) return; // en web se abre IndexedDB al primer uso
     getDb().catch(() => Alert.alert('Error', 'No se pudo abrir la base de datos local.'));
   }, []);
 
@@ -51,7 +58,11 @@ export default function App() {
       return;
     }
     setCurrentScreen('home');
-    if (ES_WEB) return;
+
+    // Guarda la sesión (cifrada en el celular) y programa la sincronización en segundo plano (solo app móvil).
+    guardarSesion({ token: jwt, user: userData })
+      .then(() => registrarSyncSegundoPlano())
+      .catch(() => {});
 
     // Actualiza el catálogo local desde la API en segundo plano; si falla (sin red) se usa el catálogo guardado.
     sincronizarCatalogo(jwt).catch(() => {});
@@ -63,11 +74,32 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    borrarSesion();
+    cancelarSyncSegundoPlano();
     setUser(null);
     setToken(null);
     setCurrentScreen('login');
     setDailyStats(STATS_VACIAS);
   };
+
+  // Al abrir la app: si hay una sesión guardada, entra directo, aunque no haya internet.
+  // Offline-first: NO se exige token vigente para usar la app (sin red no se podría iniciar sesión).
+  // Si el token venció, todo se guarda en el equipo y se envía cuando el usuario vuelva a iniciar sesión.
+  useEffect(() => {
+    let vigente = true;
+    (async () => {
+      try {
+        const sesion = await leerSesion();
+        if (!vigente || !sesion) return;
+        await handleLoginSuccess(sesion.user, sesion.token);
+      } catch {
+        // si algo falla se muestra el login normal
+      } finally {
+        if (vigente) setRestaurando(false);
+      }
+    })();
+    return () => { vigente = false; };
+  }, []);
 
   // Se guarda SIEMPRE en SQLite, haya o no red (HU-04). Queda marcado como no sincronizado.
   const handleAgregarAlimento = async (alimento, cantidad = 1) => {
@@ -75,6 +107,14 @@ export default function App() {
     await refrescarDesdeDb(user.id);
     sync.notificarCambioLocal().catch(() => {}); // intenta enviarlo ya, sin hacer esperar al usuario
   };
+
+  if (restaurando) {
+    return (
+      <SafeAreaView style={[styles.container, styles.centrado]}>
+        <ActivityIndicator size="large" color="#2E7D32" />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <AlimentosProvider>
@@ -92,6 +132,14 @@ export default function App() {
             stats={dailyStats}
             syncTexto={sync.texto}
             onSincronizar={sync.sincronizarAhora}
+            onProbarSegundoPlano={
+              __DEV__ && !ES_WEB
+                ? async () => {
+                    await probarSegundoPlano();
+                    await sync.refrescar();
+                  }
+                : undefined
+            }
             onAbrirEscaner={() => setCurrentScreen('scanner')}
             onAbrirPanel={() => setCurrentScreen('panel')}
             onLogout={handleLogout}
@@ -121,5 +169,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F8F9FA',
+  },
+  centrado: {
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
