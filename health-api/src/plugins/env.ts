@@ -10,6 +10,9 @@ const schema = {
     HOST:         { type: 'string',  default: '0.0.0.0' },
     DATABASE_URL: { type: 'string' },
     JWT_SECRET:   { type: 'string' },
+    // Duración del token en segundos (por defecto 1 hora). Subirla (p. ej. 604800 = 7 días) permite que la app
+    // sincronice en segundo plano sin pedir iniciar sesión de nuevo.
+    JWT_EXPIRES_IN: { type: 'integer', default: 3600 },
   },
 }
 
@@ -25,6 +28,7 @@ declare module 'fastify' {
       HOST: string
       DATABASE_URL: string
       JWT_SECRET: string
+      JWT_EXPIRES_IN: number
     }
   }
 }

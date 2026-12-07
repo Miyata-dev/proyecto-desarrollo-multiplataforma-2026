@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   FlatList,
   ActivityIndicator,
-  Platform,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import {
@@ -225,23 +224,6 @@ export default function ScannerScreen({ onAgregarAlimento, onVolver }) {
       />
     </View>
   );
-
-  // El registro offline usa SQLite, que solo existe en la app móvil.
-  if (Platform.OS === 'web') {
-    return (
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backBtn} onPress={onVolver}>
-            <Text style={styles.backTxt}>← Volver</Text>
-          </TouchableOpacity>
-          <Text style={styles.headerTitulo}>Registrar alimento</Text>
-        </View>
-        <Text style={[styles.aviso, { margin: 16 }]}>
-          El registro de alimentos funciona en la app móvil (Android / iOS). En la versión web solo está disponible el panel del nutricionista.
-        </Text>
-      </View>
-    );
-  }
 
   return (
     <View style={styles.container}>
