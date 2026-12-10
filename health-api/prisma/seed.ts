@@ -100,6 +100,54 @@ async function main() {
     },
   })
 
+  const planExistente = await prisma.planNutricional.findFirst({
+    where: { usuarioId: pacientes[0].id, titulo: 'Plan Base - Energía y Rendimiento' },
+  })
+
+  if (!planExistente) {
+    await prisma.planNutricional.create({
+      data: {
+        titulo: 'Plan Base - Energía y Rendimiento',
+        descripcion: 'Beber al menos 2 litros de agua al día. Respetar horarios de comida.',
+        activo: true,
+        nutricionistaId: nutri.id,
+        usuarioId: pacientes[0].id,
+        detalles: {
+          create: [
+            {
+              tiempoComida: 'DESAYUNO',
+              alimentoId: '7801234567890', // Avena Instantánea (100g)
+              cantidad: 0.8,
+              notas: 'Preparar con agua o leche descremada',
+            },
+            {
+              tiempoComida: 'DESAYUNO',
+              alimentoId: '7801112223334', // Manzana
+              cantidad: 1,
+              notas: 'Picar en cubos sobre la avena',
+            },
+            {
+              tiempoComida: 'ALMUERZO',
+              alimentoId: '7809876543210', // Pechuga de Pollo (150g)
+              cantidad: 1,
+              notas: 'A la plancha con especias naturales',
+            },
+            {
+              tiempoComida: 'ALMUERZO',
+              alimentoId: '7804445556667', // Arroz Blanco (200g)
+              cantidad: 1,
+            },
+            {
+              tiempoComida: 'MERIENDA',
+              alimentoId: '7800001112223', // Yogur Griego (150g)
+              cantidad: 1,
+            },
+          ],
+        },
+      },
+    })
+  }
+
   console.log('✅ Seed finalizado con éxito. Pacientes y registros generados.')
 }
 

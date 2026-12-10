@@ -9,6 +9,7 @@ import { authRoutes } from './modules/auth/auth.routes'
 import { alimentoRoutes } from './modules/alimentos/alimento.routes'
 import { nutricionistaRoutes } from './modules/nutricionistas/nutricionista.routes'
 import { syncRoutes } from './modules/sync/sync.routes'
+import { planesRoutes } from './modules/planes/planes.routes'
 import {
   serializerCompiler,
   validatorCompiler,
@@ -41,6 +42,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(alimentoRoutes, { prefix: '/api/v1' })
   await app.register(nutricionistaRoutes, { prefix: '/api/v1' })
   await app.register(syncRoutes, { prefix: '/api/v1' })
+  await app.register(planesRoutes, { prefix: '/api/v1/planes' })
 
   return app
 }

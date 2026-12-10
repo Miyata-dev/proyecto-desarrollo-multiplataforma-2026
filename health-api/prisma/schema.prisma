@@ -13,6 +13,7 @@ model Nutricionista {
   passwordHash String    // Añadido para autenticación JWT
   especialidad String
   usuarios     Usuario[] // Relación 1 a N: Un nutricionista supervisa a muchos usuarios
+  planes       PlanNutricional[]
 }
 model Usuario {
   id              String           @id @default(uuid())
@@ -22,6 +23,7 @@ model Usuario {
   nutricionistaId String?          // Opcional, un usuario puede no tener nutricionista asignado
   nutricionista   Nutricionista?   @relation(fields: [nutricionistaId], references: [id])
   registros       RegistroDiario[] // Relación 1 a N: Un usuario tiene muchos registros diarios
+  planes          PlanNutricional[]
 }
 
 model Alimento {
@@ -32,6 +34,7 @@ model Alimento {
   carbohidratos Float
   grasas       Float
   detalles     DetalleRegistro[] // Relación M:N a través de DetalleRegistro
+  detallesPlan  DetallePlan[]
 }
 
 model RegistroDiario {
@@ -57,4 +60,37 @@ model DetalleRegistro {
   
   alimentoId        String
   alimento          Alimento       @relation(fields: [alimentoId], references: [codigoBarras])
+}
+
+model PlanNutricional {
+  id              String        @id @default(uuid())
+  titulo          String        // Ej: "Plan Hipertrofia - Semana 1"
+  descripcion     String?       // Indicaciones generales, hidratación, etc.
+  activo          Boolean       @default(true)
+  fechaInicio     DateTime      @default(now())
+  fechaFin        DateTime?
+  
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  nutricionistaId String
+  nutricionista   Nutricionista @relation(fields: [nutricionistaId], references: [id])
+
+  usuarioId       String
+  usuario         Usuario       @relation(fields: [usuarioId], references: [id])
+
+  detalles        DetallePlan[]
+}
+
+model DetallePlan {
+  id                String          @id @default(uuid())
+  tiempoComida      String          // Ej: "DESAYUNO", "ALMUERZO", "MERIENDA", "CENA", "COLACION"
+  cantidad          Float           @default(1.0) // Multiplicador de la porción base del alimento
+  notas             String?         // Ej: "Cocinar sin aceite"
+
+  planNutricionalId String
+  planNutricional   PlanNutricional @relation(fields: [planNutricionalId], references: [id], onDelete: Cascade)
+
+  alimentoId        String
+  alimento          Alimento        @relation(fields: [alimentoId], references: [codigoBarras])
 }
