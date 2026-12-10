@@ -1,12 +1,23 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, Alert, Platform, SafeAreaView, StyleSheet } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
 import LoginScreen from './src/screens/LoginScreen';
 import HomeScreen from './src/screens/Homescreen';
 import ScannerScreen from './src/screens/ScannerScreen';
 import PanelClinicoScreen from './src/screens/PanelClinicoScreen';
 import NutricionistaScreen from './src/screens/NutricionistaScreen';
+import CrearPlanScreen from './src/screens/CrearPlanScreen';
+import MiPlanScreen from './src/screens/MiPlanScreen';
 import { AlimentosProvider } from './src/context/AlimentosContext';
 import { getDb } from './src/db/database';
 import { registrarConsumo, obtenerResumenHoy } from './src/repositories/nutricionRepository';
@@ -19,31 +30,30 @@ import {
   probarSegundoPlano,
 } from './src/services/segundoPlano';
 import BannerInstalarPwa from './src/components/pwa/BannerInstalarPwa';
+import { avisar } from './src/utils/avisar';
 
 const STATS_VACIAS = { calorias: 0, proteinas: 0, carbos: 0, grasas: 0, historial: [] };
-const ES_WEB = Platform.OS === 'web'; // en web el almacenamiento local es IndexedDB (ver nutricionRepository.web.js)
+const ES_WEB = Platform.OS === 'web';
 
 export default function App() {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null); // también se guarda cifrado (Keystore/Keychain) para el segundo plano
-  const [restaurando, setRestaurando] = useState(true); // buscando una sesión guardada al abrir la app
-  const [currentScreen, setCurrentScreen] = useState('login'); // 'login' | 'home' | 'scanner' | 'panel' | 'clinico'
+  const [token, setToken] = useState(null);
+  const [restaurando, setRestaurando] = useState(true);
+  const [currentScreen, setCurrentScreen] = useState('login'); // 'login' | 'home' | 'scanner' | 'panel' | 'clinico' | 'mi-plan'
+  const [clinicoTab, setClinicoTab] = useState('seguimiento'); // 'seguimiento' | 'crear-plan'
   const [dailyStats, setDailyStats] = useState(STATS_VACIAS);
 
-  // Sincronización automática de los registros offline con la API (solo app móvil, rol usuario).
   const sync = useSincronizacion({
     token,
     usuarioId: user?.id,
     activo: Boolean(user) && user.rol !== 'nutricionista',
   });
 
-  // Abre/migra SQLite al arrancar para que el primer escaneo no pague ese costo.
   useEffect(() => {
-    if (ES_WEB) return; // en web se abre IndexedDB al primer uso
+    if (ES_WEB) return;
     getDb().catch(() => Alert.alert('Error', 'No se pudo abrir la base de datos local.'));
   }, []);
 
-  // Lee desde SQLite (fuente de verdad en modo offline-first).
   const refrescarDesdeDb = useCallback(async (usuarioId) => {
     setDailyStats(await obtenerResumenHoy(usuarioId));
   }, []);
@@ -52,20 +62,18 @@ export default function App() {
     setUser(userData);
     setToken(jwt);
 
-    // El rol viene de la API: los nutricionistas van al panel clínico, los usuarios a la app de registro.
     if (userData.rol === 'nutricionista') {
+      setClinicoTab('seguimiento');
       setCurrentScreen('clinico');
       return;
     }
     setCurrentScreen('home');
 
-    // Guarda la sesión (cifrada en el celular) y programa la sincronización en segundo plano (solo app móvil).
     guardarSesion({ token: jwt, user: userData })
       .then(() => registrarSyncSegundoPlano())
-      .catch(() => {});
+      .catch(() => { });
 
-    // Actualiza el catálogo local desde la API en segundo plano; si falla (sin red) se usa el catálogo guardado.
-    sincronizarCatalogo(jwt).catch(() => {});
+    sincronizarCatalogo(jwt).catch(() => { });
     try {
       await refrescarDesdeDb(userData.id);
     } catch {
@@ -82,9 +90,6 @@ export default function App() {
     setDailyStats(STATS_VACIAS);
   };
 
-  // Al abrir la app: si hay una sesión guardada, entra directo, aunque no haya internet.
-  // Offline-first: NO se exige token vigente para usar la app (sin red no se podría iniciar sesión).
-  // Si el token venció, todo se guarda en el equipo y se envía cuando el usuario vuelva a iniciar sesión.
   useEffect(() => {
     let vigente = true;
     (async () => {
@@ -93,19 +98,35 @@ export default function App() {
         if (!vigente || !sesion) return;
         await handleLoginSuccess(sesion.user, sesion.token);
       } catch {
-        // si algo falla se muestra el login normal
+        // muestra login normal
       } finally {
         if (vigente) setRestaurando(false);
       }
     })();
-    return () => { vigente = false; };
+    return () => {
+      vigente = false;
+    };
   }, []);
 
-  // Se guarda SIEMPRE localmente (SQLite en móvil, IndexedDB en PWA web) y luego se sincroniza (HU-04).
   const handleAgregarAlimento = async (alimento, cantidad = 1) => {
     await registrarConsumo({ usuarioId: user.id, alimento, cantidad });
     await refrescarDesdeDb(user.id);
-    sync.notificarCambioLocal().catch(() => {}); // intenta enviarlo ya, sin hacer esperar al usuario
+    sync.notificarCambioLocal().catch(() => { });
+  };
+
+  // Registra de una vez todos los alimentos de un tiempo de comida del plan nutricional
+  const handleRegistrarComidaDelPlan = async (items) => {
+    for (const det of items) {
+      await registrarConsumo({
+        usuarioId: user.id,
+        alimento: det.alimento,
+        cantidad: det.cantidad,
+      });
+    }
+    await refrescarDesdeDb(user.id);
+    sync.notificarCambioLocal().catch(() => { });
+    avisar('Comida registrada', 'Se agregaron los alimentos del plan a tu resumen de hoy.');
+    setCurrentScreen('home');
   };
 
   if (restaurando) {
@@ -122,9 +143,7 @@ export default function App() {
         <StatusBar style="auto" />
         <BannerInstalarPwa />
 
-        {currentScreen === 'login' && (
-          <LoginScreen onLoginSuccess={handleLoginSuccess} />
-        )}
+        {currentScreen === 'login' && <LoginScreen onLoginSuccess={handleLoginSuccess} />}
 
         {currentScreen === 'home' && (
           <HomeScreen
@@ -135,19 +154,70 @@ export default function App() {
             onProbarSegundoPlano={
               __DEV__ && !ES_WEB
                 ? async () => {
-                    await probarSegundoPlano();
-                    await sync.refrescar();
-                  }
+                  await probarSegundoPlano();
+                  await sync.refrescar();
+                }
                 : undefined
             }
             onAbrirEscaner={() => setCurrentScreen('scanner')}
+            onAbrirMiPlan={() => setCurrentScreen('mi-plan')}
             onAbrirPanel={() => setCurrentScreen('panel')}
             onLogout={handleLogout}
           />
         )}
 
+        {currentScreen === 'mi-plan' && (
+          <MiPlanScreen
+            usuarioId={user?.id}
+            onVolver={() => setCurrentScreen('home')}
+            onRegistrarComidaEnDia={handleRegistrarComidaDelPlan}
+          />
+        )}
+
         {currentScreen === 'clinico' && (
-          <NutricionistaScreen user={user} token={token} onLogout={handleLogout} />
+          <View style={{ flex: 1 }}>
+            <View style={styles.nutriNavBar}>
+              <TouchableOpacity
+                style={[
+                  styles.nutriTab,
+                  clinicoTab === 'seguimiento' && styles.nutriTabActive,
+                ]}
+                onPress={() => setClinicoTab('seguimiento')}
+              >
+                <Text
+                  style={[
+                    styles.nutriTabText,
+                    clinicoTab === 'seguimiento' && styles.nutriTabTextActive,
+                  ]}
+                >
+                  📊 Seguimiento de Pacientes
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.nutriTab,
+                  clinicoTab === 'crear-plan' && styles.nutriTabActive,
+                ]}
+                onPress={() => setClinicoTab('crear-plan')}
+              >
+                <Text
+                  style={[
+                    styles.nutriTabText,
+                    clinicoTab === 'crear-plan' && styles.nutriTabTextActive,
+                  ]}
+                >
+                  📝 Enviar Plan Nutricional
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {clinicoTab === 'seguimiento' ? (
+              <NutricionistaScreen user={user} token={token} onLogout={handleLogout} />
+            ) : (
+              <CrearPlanScreen onPlanEnviado={() => setClinicoTab('seguimiento')} />
+            )}
+          </View>
         )}
 
         {currentScreen === 'scanner' && (
@@ -174,5 +244,31 @@ const styles = StyleSheet.create({
   centrado: {
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  nutriNavBar: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    gap: 10,
+  },
+  nutriTab: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    backgroundColor: '#F1F5F9',
+  },
+  nutriTabActive: {
+    backgroundColor: '#2E7D32',
+  },
+  nutriTabText: {
+    fontWeight: '600',
+    color: '#334155',
+    fontSize: 14,
+  },
+  nutriTabTextActive: {
+    color: '#FFFFFF',
   },
 });

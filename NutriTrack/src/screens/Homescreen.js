@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-nati
 import { generarReportePDF } from '../utils/reportePDF';
 
 // Recibimos la nueva función onAbrirPanel
-export default function HomeScreen({ user, stats, syncTexto, onSincronizar, onProbarSegundoPlano, onAbrirEscaner, onAbrirPanel, onLogout }) {
+export default function HomeScreen({ user, stats, syncTexto, onSincronizar, onProbarSegundoPlano, onAbrirEscaner, onAbrirMiPlan, onAbrirPanel, onLogout }) {
   const metaCalorias = 2000;
   const caloriasConsumidas = stats.calorias;
   const caloriasRestantes = Math.max(0, metaCalorias - caloriasConsumidas);
@@ -72,7 +72,9 @@ export default function HomeScreen({ user, stats, syncTexto, onSincronizar, onPr
       )}
 
       <TouchableOpacity style={styles.actionButton} onPress={onAbrirEscaner}>
-        <Text style={styles.actionButtonText}>+ Escanear o Buscar Alimento</Text>
+        <TouchableOpacity style={styles.planButton} onPress={onAbrirMiPlan}>
+          <Text style={styles.planButtonText}>📋 Ver Mi Plan Nutricional</Text>
+        </TouchableOpacity>
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.pdfButton} onPress={() => generarReportePDF(user, stats)}>
@@ -111,5 +113,17 @@ const styles = StyleSheet.create({
   pdfButton: { width: '100%', maxWidth: 500, backgroundColor: '#495057', padding: 16, borderRadius: 12, alignItems: 'center', elevation: 2, marginBottom: 10 },
   pdfButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
   clinicButton: { width: '100%', maxWidth: 500, backgroundColor: '#3182CE', padding: 16, borderRadius: 12, alignItems: 'center', elevation: 2, marginBottom: 30 },
-  clinicButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' }
+  clinicButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
+  planButton: {
+    width: '100%',
+    maxWidth: 500,
+    backgroundColor: '#15803D',
+    padding: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    elevation: 2,
+    marginTop: 6,
+    marginBottom: 8,
+  },
+  planButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
 });
